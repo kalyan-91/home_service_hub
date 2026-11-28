@@ -1093,3 +1093,149 @@ body > footer a:hover{text-decoration:underline}
 }
 .ico svg { width: 28px; height: 28px; }
 .trust-item svg { width: 24px; height: 24px; }
+
+
+/* =====================================================================
+   Services marquee (home page) — paste at the END of styles/css/styles.css
+   Two rows of service cards that flow right to left, pause on hover.
+   ===================================================================== */
+
+.svc-marquee {
+  --svc-bg: #f4eddb;
+  --svc-card: #fdfbf7;
+  --svc-ink: #14283d;
+  --svc-muted: #5b6573;
+  --svc-orange: #d9722b;
+  --svc-blue: #1f4e8c;
+  --svc-yellow: #e1b934;
+  --svc-green: #3d9a50;
+
+  background: var(--svc-bg);
+  overflow: hidden;
+}
+
+/* Each row hides the overflow and fades the left and right edges */
+.svc-marquee__row {
+  overflow: hidden;
+  padding: 14px 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+
+/* The track moves right to left, forever */
+.svc-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: svc-scroll 95s linear infinite;
+}
+.svc-marquee__track--slow { animation-duration: 110s; }
+
+/* Pause the row while the mouse is over it */
+.svc-marquee__row:hover .svc-marquee__track { animation-play-state: paused; }
+
+/* The track holds the list twice, so moving -50% loops with no jump */
+@keyframes svc-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ---------- Card ---------- */
+.svc-card {
+  --svc-accent: var(--svc-blue);
+
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 250px;
+  width: 250px;
+  margin-right: 18px;
+  padding: 22px 22px 20px;
+  box-sizing: border-box;
+  background: var(--svc-card);
+  border: 1px solid rgba(20, 40, 61, 0.06);
+  border-top: 4px solid var(--svc-accent);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(20, 40, 61, 0.05), 0 12px 24px -14px rgba(20, 40, 61, 0.14);
+  color: var(--svc-ink);
+  text-decoration: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.svc-card:hover,
+.svc-card:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 4px 10px rgba(20, 40, 61, 0.08), 0 20px 34px -14px rgba(20, 40, 61, 0.28);
+}
+
+/* Top edge color cycles blue, orange, yellow, green */
+.svc-card:nth-child(4n+1) { --svc-accent: var(--svc-blue); }
+.svc-card:nth-child(4n+2) { --svc-accent: var(--svc-orange); }
+.svc-card:nth-child(4n+3) { --svc-accent: var(--svc-yellow); }
+.svc-card:nth-child(4n+4) { --svc-accent: var(--svc-green); }
+
+/* Icon tile */
+.svc-card__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #feeee4, #fde3c9);
+  border: 1px solid #ffdbb7;
+}
+.svc-card__icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #d9723c;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Category pill */
+.svc-card__cat {
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fbece0;
+  color: #c2622a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.svc-card__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--svc-ink);
+}
+
+.svc-card__desc {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--svc-muted);
+}
+
+/* Pushes "Book now" to the bottom so every card in a row lines up */
+.svc-card__go {
+  margin-top: auto;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--svc-orange);
+}
+
+/* Smaller cards on phones */
+@media (max-width: 600px) {
+  .svc-card { flex-basis: 215px; width: 215px; padding: 18px 18px 16px; }
+}
+
+/* Respect users who turn animations off: rows become swipeable instead */
+@media (prefers-reduced-motion: reduce) {
+  .svc-marquee__track { animation: none; }
+  .svc-marquee__row { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+}
