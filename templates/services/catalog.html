@@ -29,15 +29,16 @@
   </div>
 </div>
 
-<main class="svc-page">
+<main class="sp-page">
   <h1>Services</h1>
-  <p class="sub">Browse the services we offer and book one in a few steps.</p>
+  <p class="sp-sub">Browse the services we offer and book one in a few steps.</p>
 
-  <input type="search" id="svc-search" class="svc-search" placeholder="Search by name or keyword">
-  <div class="svc-chips" id="svc-chips"></div>
+  <input type="search" id="sp-search" class="sp-search" placeholder="Search by name or keyword" aria-label="Search services">
+  <div class="sp-chips" id="sp-chips" role="group" aria-label="Filter by category"></div>
 
-  <div class="svc-grid" id="svc-grid">
-    <p class="svc-msg">Loading services…</p>
+  <!-- One scrolling row of cards per category is built here by services.js -->
+  <div class="sp-lanes" id="sp-lanes">
+    <p class="sp-msg">Loading services…</p>
   </div>
 </main>
 
