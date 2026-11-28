@@ -35,6 +35,70 @@
   </div>
 </section>
 
+<!-- ===== Services marquee (all 40 services, scrolling right to left) ===== -->
+<section class="home-sec svc-marquee" id="all-services" aria-label="All our services">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">All services</span>
+      <h2>Everything your home needs</h2>
+      <p>Tap any service to explore the catalog.</p>
+    </div>
+  </div>
+  <div class="svc-marquee__row"><div class="svc-marquee__track" id="svcTrack1"></div></div>
+  <div class="svc-marquee__row"><div class="svc-marquee__track svc-marquee__track--slow" id="svcTrack2"></div></div>
+</section>
+
+<style>
+  .svc-marquee { overflow: hidden; }
+
+  /* Row hides the overflow and fades the left and right edges */
+  .svc-marquee__row {
+    overflow: hidden;
+    margin: 12px 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  }
+
+  /* Track moves right to left, forever */
+  .svc-marquee__track {
+    display: flex;
+    width: max-content;
+    animation: svc-scroll 60s linear infinite;
+  }
+  .svc-marquee__track--slow { animation-duration: 75s; }
+
+  /* Pause when the mouse is over a row */
+  .svc-marquee__row:hover .svc-marquee__track { animation-play-state: paused; }
+
+  .svc-chip {
+    display: inline-block;
+    white-space: nowrap;
+    margin-right: 12px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    font-weight: 500;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .svc-chip:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+
+  /* The track holds the list twice, so moving -50% loops with no jump */
+  @keyframes svc-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* Respect users who turn animations off */
+  @media (prefers-reduced-motion: reduce) {
+    .svc-marquee__track { animation: none; }
+    .svc-marquee__row { overflow-x: auto; }
+  }
+</style>
+
 <!-- Popular services -->
 <main class="links home-sec" id="popular">
   <div class="wrap">
@@ -168,6 +232,49 @@
       });
     }, { threshold: 0.15 });
     els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 80 + 'ms'; io.observe(e); });
+  })();
+</script>
+
+<script>
+  // Services marquee: builds the scrolling chips from the full service list
+  (function () {
+    var services = [
+      "Electrician", "Plumber", "AC Technician", "Refrigerator Technician",
+      "Washing Machine Technician", "TV Technician", "Fan Installation & Repair",
+      "RO/Water Purifier Technician", "Gas Stove Technician", "Carpenter",
+      "Painter", "Wi-Fi Installation & Setup", "Appliance Reinstallation",
+      "Furniture Assembly", "Packing & Unpacking", "Drilling & Wall Mounting",
+      "Geyser Installation & Repair", "CCTV Installation & Setup",
+      "Inverter & Battery Installation", "DTH Installation & Setup",
+      "Smart Lock Installation", "Solar Panel Technician",
+      "Chimney Installation & Repair", "Microwave/Oven Technician",
+      "Computer/Laptop Setup & Repair", "Generator Technician",
+      "Intercom Installation & Repair", "Home Automation Setup",
+      "Kitchen Appliance Installation", "Curtain & Blinds Installation",
+      "Wardrobe/Modular Furniture Installation", "Glass & Mirror Installation",
+      "Door & Window Repair", "Home Decoration & Event Setup",
+      "Chef & Catering Service", "Moving & Transportation Service",
+      "Photographer & Videographer for Events", "Event Sound System Setup",
+      "Event Lighting Setup", "Interior Design Consultation"
+    ];
+
+    function fill(trackId, list) {
+      var track = document.getElementById(trackId);
+      if (!track) return;
+      // The list is added twice so the loop has no visible jump
+      for (var round = 0; round < 2; round++) {
+        list.forEach(function (name) {
+          var a = document.createElement("a");
+          a.className = "svc-chip";
+          a.href = "/services";
+          a.textContent = name;
+          track.appendChild(a);
+        });
+      }
+    }
+
+    fill("svcTrack1", services.slice(0, 20));
+    fill("svcTrack2", services.slice(20));
   })();
 </script>
 {% endblock %}
