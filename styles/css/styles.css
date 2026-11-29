@@ -1467,3 +1467,124 @@ body > footer a:hover{text-decoration:underline}
 @media (prefers-reduced-motion: reduce) {
   .sp-card, .sp-card__icon, .sp-arrow { transition: none; }
 }
+
+
+/* =====================================================================
+   Service detail page (/services/<id>)
+   ===================================================================== */
+
+.sd-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 20px 72px;
+}
+
+.sd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent, #1769AA);
+  text-decoration: none;
+}
+.sd-back:hover { text-decoration: underline; }
+
+.sd-card {
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #e5eaf2;
+  border-top: 5px solid var(--sp-accent, #2563eb);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, .08);
+}
+
+.sd-hero { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; }
+.sd-hero__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  background: var(--sp-bg, #eff6ff);
+  font-size: 38px;
+  line-height: 1;
+}
+.sd-cat {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--sp-bg, #eff6ff);
+  color: var(--sp-accent, #2563eb);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.sd-hero h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--heading, #172B3A);
+}
+
+.sd-desc {
+  max-width: 62ch;
+  margin: 0 0 24px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-2, #4A5A66);
+}
+
+.sd-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0 0 28px;
+}
+.sd-facts > div {
+  padding: 16px 18px;
+  background: var(--sp-bg, #eff6ff);
+  border-radius: 14px;
+}
+.sd-facts dt {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted, #6B7780);
+}
+.sd-facts dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--heading, #172B3A);
+}
+.sd-facts .sd-price { color: var(--sp-accent, #2563eb); }
+
+.sd-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sd-actions .sp-btn { padding: 12px 26px; font-size: 15px; }
+
+/* More services from the same category */
+.sd-related { margin-top: 44px; }
+.sd-related h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--heading, #172B3A);
+}
+.sd-related__row { display: flex; flex-wrap: wrap; padding-top: 16px; }
+.sd-related__row .sp-card { margin-bottom: 18px; }
+
+@media (max-width: 640px) {
+  .sd-page { padding: 22px 16px 56px; }
+  .sd-card { padding: 22px 18px; }
+  .sd-hero { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .sd-hero__icon { width: 64px; height: 64px; font-size: 32px; }
+  .sd-actions .sp-btn { flex: 1; }
+  .sd-related__row .sp-card { width: 100%; margin-right: 0; }
+}
