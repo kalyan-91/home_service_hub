@@ -62,19 +62,6 @@
   </div>
 </section>
 
-<!-- ===== Services marquee (all 40 services, scrolling right to left) ===== -->
-<section class="home-sec svc-marquee" id="all-services" aria-label="All our services">
-  <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow">Popular right now</span>
-      <h2>Services for every corner of your home</h2>
-      <p>From quick fixes to full installations.</p>
-    </div>
-  </div>
-  <div class="svc-marquee__row"><div class="svc-marquee__track" id="svcTrack1"></div></div>
-  <div class="svc-marquee__row"><div class="svc-marquee__track svc-marquee__track--slow" id="svcTrack2"></div></div>
-</section>
-
 <!-- Popular services -->
 <main class="links home-sec" id="popular">
   <div class="wrap">
@@ -208,112 +195,6 @@
       });
     }, { threshold: 0.15 });
     els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 80 + 'ms'; io.observe(e); });
-  })();
-</script>
-
-<script>
-  // Services marquee: builds the scrolling cards from the full service list
-  (function () {
-    // One icon per category (24x24 stroke paths)
-    var ICONS = {
-      "Electrical & Power":  "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
-      "Plumbing & Water":    "M12 3s6 6.3 6 10.5A6 6 0 016 13.5C6 9.3 12 3 12 3z",
-      "Appliance Repair":    "M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z",
-      "Installation & Setup": "M9 2v6M15 2v6M7 8h10v3a5 5 0 01-10 0V8zM12 16v6",
-      "Carpentry & Furniture": "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8",
-      "Moving & Packing":    "M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8",
-      "Painting & Decor":    "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z",
-      "Events & Catering":   "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1L12 2z"
-    };
-
-    // [name, category, short description]
-    var services = [
-      ["Electrician", "Electrical & Power", "Wiring, switches, fuses and fittings."],
-      ["Plumber", "Plumbing & Water", "Leaks, taps, pipes and fittings fixed."],
-      ["AC Technician", "Appliance Repair", "Servicing, gas refill and AC repair."],
-      ["Refrigerator Technician", "Appliance Repair", "Cooling problems and fridge repair."],
-      ["Washing Machine Technician", "Appliance Repair", "Repair for top and front load machines."],
-      ["TV Technician", "Appliance Repair", "Screen, sound and setup issues fixed."],
-      ["Fan Installation & Repair", "Electrical & Power", "Ceiling and wall fans fitted or repaired."],
-      ["RO/Water Purifier Technician", "Plumbing & Water", "Filter change, service and repair."],
-      ["Gas Stove Technician", "Appliance Repair", "Burner, valve and gas stove repair."],
-      ["Carpenter", "Carpentry & Furniture", "Custom woodwork and furniture repair."],
-      ["Painter", "Painting & Decor", "Interior and exterior wall painting."],
-      ["Wi-Fi Installation & Setup", "Installation & Setup", "Router setup and full-home network coverage."],
-      ["Appliance Reinstallation", "Installation & Setup", "Safe refitting when you move or rearrange."],
-      ["Furniture Assembly", "Carpentry & Furniture", "Beds, tables and shelves put together."],
-      ["Packing & Unpacking", "Moving & Packing", "Careful packing and neat unpacking."],
-      ["Drilling & Wall Mounting", "Installation & Setup", "TVs, shelves and frames mounted securely."],
-      ["Geyser Installation & Repair", "Appliance Repair", "Geyser fitting, repair and servicing."],
-      ["CCTV Installation & Setup", "Installation & Setup", "Cameras fitted and linked to your phone."],
-      ["Inverter & Battery Installation", "Electrical & Power", "Inverter and battery fitted and tested."],
-      ["DTH Installation & Setup", "Installation & Setup", "Dish and set-top box installed and tuned."],
-      ["Smart Lock Installation", "Installation & Setup", "Smart locks fitted and configured."],
-      ["Solar Panel Technician", "Electrical & Power", "Solar panel fitting and maintenance."],
-      ["Chimney Installation & Repair", "Appliance Repair", "Chimney fitting, cleaning and repair."],
-      ["Microwave/Oven Technician", "Appliance Repair", "Heating and control faults repaired."],
-      ["Computer/Laptop Setup & Repair", "Installation & Setup", "Setup, upgrades and repair for computers."],
-      ["Generator Technician", "Electrical & Power", "Generator servicing and repair."],
-      ["Intercom Installation & Repair", "Installation & Setup", "Intercom systems fitted and repaired."],
-      ["Home Automation Setup", "Installation & Setup", "Smart lights, switches and devices connected."],
-      ["Kitchen Appliance Installation", "Installation & Setup", "Hobs, dishwashers and built-ins fitted."],
-      ["Curtain & Blinds Installation", "Installation & Setup", "Rods and blinds fitted neatly."],
-      ["Wardrobe/Modular Furniture Installation", "Carpentry & Furniture", "Wardrobes and modular units installed."],
-      ["Glass & Mirror Installation", "Installation & Setup", "Mirrors and glass panels fitted safely."],
-      ["Door & Window Repair", "Carpentry & Furniture", "Hinges, locks and frames fixed."],
-      ["Home Decoration & Event Setup", "Painting & Decor", "Decor and celebration setups arranged."],
-      ["Chef & Catering Service", "Events & Catering", "Home chefs and catering for any gathering."],
-      ["Moving & Transportation Service", "Moving & Packing", "Safe shifting of your household goods."],
-      ["Photographer & Videographer for Events", "Events & Catering", "Event coverage with photos and video."],
-      ["Event Sound System Setup", "Events & Catering", "Speakers, mics and mixing set up."],
-      ["Event Lighting Setup", "Events & Catering", "Stage and ambient lighting arranged."],
-      ["Interior Design Consultation", "Painting & Decor", "Plans and advice to style your rooms."]
-    ];
-
-    var NS = "http://www.w3.org/2000/svg";
-
-    function el(tag, cls, text) {
-      var e = document.createElement(tag);
-      e.className = cls;
-      if (text) e.textContent = text;
-      return e;
-    }
-
-    function icon(category) {
-      var svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("aria-hidden", "true");
-      var path = document.createElementNS(NS, "path");
-      path.setAttribute("d", ICONS[category] || ICONS["Installation & Setup"]);
-      svg.appendChild(path);
-      return svg;
-    }
-
-    function card(s, isCopy) {
-      var a = el("a", "svc-card");
-      a.href = "/services?category=" + encodeURIComponent(s[1]);
-      if (isCopy) { a.setAttribute("aria-hidden", "true"); a.tabIndex = -1; }
-      var tile = el("span", "svc-card__icon");
-      tile.appendChild(icon(s[1]));
-      a.appendChild(tile);
-      a.appendChild(el("span", "svc-card__cat", s[1]));
-      a.appendChild(el("h3", "svc-card__title", s[0]));
-      a.appendChild(el("p", "svc-card__desc", s[2]));
-      a.appendChild(el("span", "svc-card__go", "Book now \u2192"));
-      return a;
-    }
-
-    function fill(trackId, list) {
-      var track = document.getElementById(trackId);
-      if (!track) return;
-      // The list is added twice so the loop has no visible jump
-      for (var round = 0; round < 2; round++) {
-        list.forEach(function (s) { track.appendChild(card(s, round === 1)); });
-      }
-    }
-
-    fill("svcTrack1", services.slice(0, 20));
-    fill("svcTrack2", services.slice(20));
   })();
 </script>
 
