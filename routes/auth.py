@@ -28,6 +28,15 @@ def _error(message, status):
 
 
 # ------------------------------------------------------------------ register
+def _coord(value, lo, hi):
+    """Latitude / longitude from the browser, or None if missing or out of range."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return v if lo <= v <= hi else None
+
+
 def _register(role, data):
     """Shared sign-up for customers and technicians.
     Admins can never be created here: only 'customer' and 'technician' pass."""
@@ -38,7 +47,13 @@ def _register(role, data):
     email = (data.get("email") or "").strip().lower()
     phone = _clean_phone(data.get("phone"))
     password = data.get("password") or ""
-    service_area = (data.get("service_area") or "").strip()
+    address = (data.get("address") or "").strip()
+    city = (data.get("city") or "").strip()
+    pincode = re.sub(r"\D", "", data.get("pincode") or "")
+    lat = _coord(data.get("latitude"), -90, 90)
+    lng = _coord(data.get("longitude"), -180, 180)
+    if lat is None or lng is None:
+        lat = lng = None
 
     if not name:
         return _error("Please enter your full name", 400)
@@ -48,8 +63,12 @@ def _register(role, data):
         return _error("Please enter a 10-digit mobile number", 400)
     if len(password) < 6:
         return _error("Password must be at least 6 characters", 400)
-    if role == "technician" and not service_area:
-        return _error("Please enter your service area", 400)
+    if role == "customer" and not address:
+        return _error("Please enter your house / street address", 400)
+    if not city:
+        return _error("Please enter your city", 400)
+    if len(pincode) != 6:
+        return _error("Please enter a 6-digit pincode", 400)
 
     if run_query("SELECT user_id FROM users WHERE email = %s", (email,), fetch_one=True):
         return _error("An account with this email already exists", 409)
@@ -68,19 +87,26 @@ def _register(role, data):
     if role == "customer":
         # customers table is a 1:1 extension of users - same id
         run_query("INSERT INTO customers (customer_id) VALUES (%s)", (user_id,), commit=True)
+        # Address + location, used to find nearby technicians. Needs the new
+        # customers columns; if they are missing the account is still created.
+        try:
+            run_query(
+                """UPDATE customers
+                   SET address = %s, city = %s, pincode = %s, latitude = %s, longitude = %s
+                   WHERE customer_id = %s""",
+                (address, city, pincode, lat, lng, user_id),
+                commit=True,
+            )
+        except Exception as exc:
+            print("register: customer address not saved:", exc)
     else:
+        service_area = (data.get("service_area") or "").strip() or f"{city} {pincode}"
         run_query(
             """INSERT INTO technicians (technician_id, service_area, latitude, longitude)
                VALUES (%s, %s, %s, %s)""",
-            (user_id, service_area, data.get("latitude"), data.get("longitude")),
+            (user_id, service_area, lat, lng),
             commit=True,
         )
-        # Best effort: pull a 6-digit pincode (and the city text) out of
-        # "Kurnool 518001" for the matching engine. Skipped silently if the
-        # city / pincode columns haven't been added yet.
-        m = re.search(r"\b(\d{6})\b", service_area)
-        pincode = m.group(1) if m else None
-        city = re.sub(r"\b\d{6}\b", "", service_area).strip(" ,-") or None
         try:
             run_query(
                 "UPDATE technicians SET city = %s, pincode = %s WHERE technician_id = %s",
@@ -88,7 +114,7 @@ def _register(role, data):
                 commit=True,
             )
         except Exception as exc:
-            print("register: city/pincode not saved:", exc)
+            print("register: technician city/pincode not saved:", exc)
 
     return jsonify({"message": "Account created", "user_id": user_id, "role": role}), 201
 
