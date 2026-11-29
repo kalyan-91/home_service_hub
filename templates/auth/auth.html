@@ -9,6 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles/css/styles.css">
 <style>
+/* Makes the HTML "hidden" attribute always win over display rules below */
+[hidden] { display: none !important; }
+
 :root { --navy: #14283a; --blue: #0f4c81; --orange: #e07b39; --gold: #e8b630; --green: #2f8f5b; --muted: #5b6470; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-serif; color: var(--navy); }
@@ -60,6 +63,19 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
 .au-eye svg { width: 20px; height: 20px; fill: none; stroke: #8a95a3; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .au-eye:hover svg { stroke: var(--navy); }
 .au-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.au-sec { margin: 6px 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a95a3; }
+
+/* "Use my current location" */
+.au-geo { margin: -4px 0 16px; }
+.au-geo-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--blue); background: #fff; border: 1.5px solid #cdd9e6; border-radius: 10px; cursor: pointer; transition: all .2s ease;
+}
+.au-geo-btn:hover { border-color: var(--blue); background: #f3f8fd; }
+.au-geo-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.au-geo-note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.au-geo-note.ok { color: var(--green); font-weight: 600; }
 
 .au-btn {
   display: block; width: 100%; margin-top: 8px; padding: 14px 16px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 800; color: #fff; cursor: pointer;
@@ -126,34 +142,66 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     <form id="form" novalidate>
       <div class="au-err" id="err" role="alert"></div>
 
+      <!-- Sign up only -->
       <div class="au-field" id="f-name" hidden>
         <label for="name">Full name</label>
         <div class="au-input"><input id="name" type="text" autocomplete="name" placeholder="Your full name"></div>
       </div>
+
+      <!-- Sign in AND sign up -->
       <div class="au-field">
-        <label for="email" id="email-label">Email or mobile number</label>
+        <label for="email">Email</label>
         <div class="au-input"><input id="email" type="text" autocomplete="username" placeholder="you@example.com"></div>
       </div>
+
+      <!-- Sign up only -->
       <div class="au-field" id="f-phone" hidden>
         <label for="phone">Mobile number</label>
-        <div class="au-input"><input id="phone" type="tel" autocomplete="tel" placeholder="10-digit mobile number"></div>
+        <div class="au-input"><input id="phone" type="tel" autocomplete="tel" inputmode="numeric" placeholder="10-digit mobile number"></div>
       </div>
+
+      <!-- Sign in AND sign up -->
       <div class="au-field">
         <label for="password">Password</label>
         <div class="au-input has-eye">
-          <input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Your password">
           <button type="button" class="au-eye" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
       </div>
-      <div class="au-two" id="f-tech" hidden>
-        <div class="au-field">
-          <label for="area">Service area</label>
-          <div class="au-input"><input id="area" type="text" placeholder="e.g. Kurnool 518001"></div>
+
+      <!-- Sign up: address (customers and technicians) so nearby technicians can be matched -->
+      <div id="f-address-block" hidden>
+        <div class="au-sec" id="addr-title">Your address</div>
+
+        <div class="au-field" id="f-addr" hidden>
+          <label for="address">House / street</label>
+          <div class="au-input"><input id="address" type="text" autocomplete="street-address" placeholder="House no., street, area"></div>
         </div>
-        <div class="au-field">
-          <label for="years">Years of experience</label>
-          <div class="au-input"><input id="years" type="number" min="0" max="60" placeholder="e.g. 4"></div>
+
+        <div class="au-two">
+          <div class="au-field">
+            <label for="city">City</label>
+            <div class="au-input"><input id="city" type="text" autocomplete="address-level2" placeholder="e.g. Anantapur"></div>
+          </div>
+          <div class="au-field">
+            <label for="pincode">Pincode</label>
+            <div class="au-input"><input id="pincode" type="text" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6-digit pincode"></div>
+          </div>
         </div>
+
+        <div class="au-geo">
+          <button type="button" class="au-geo-btn" id="geo">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+            Use my current location
+          </button>
+          <p class="au-geo-note" id="geo-note">Optional. Helps us find the closest technicians.</p>
+        </div>
+      </div>
+
+      <!-- Technician sign up only -->
+      <div class="au-field" id="f-years" hidden>
+        <label for="years">Years of experience</label>
+        <div class="au-input"><input id="years" type="number" min="0" max="60" placeholder="e.g. 4"></div>
       </div>
 
       <button type="submit" class="au-btn" id="submit">Continue</button>
@@ -188,12 +236,13 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
   if (mode === "register" && role === "admin") role = "customer";
 
   var $ = function (id) { return document.getElementById(id); };
-  var form = $("form"), errBox = $("err"), submit = $("submit");
+  var form = $("form"), errBox = $("err"), submit = $("submit"), geoNote = $("geo-note");
+  var coords = null;   // { lat, lng } once the person taps "Use my current location"
 
   function show(el, on) { el.hidden = !on; }
 
   function paint() {
-    var isReg = mode === "register", isAdmin = role === "admin";
+    var isReg = mode === "register", isAdmin = role === "admin", isTech = role === "technician";
     document.title = (isReg ? "Sign up" : "Sign in") + " — HomeService OS";
     $("title").textContent = isReg ? "Create your account" : "Sign in";
     $("sub").textContent = isReg ? "Join HomeService OS in a minute." : "Choose who you are, then continue.";
@@ -211,11 +260,16 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     $("admin-box").style.display = isAdmin ? "block" : "none";
     $("switch-box").style.display = isAdmin ? "none" : "";
 
+    // Sign in = email + password only. Everything else is sign up only.
     show($("f-name"), isReg);
     show($("f-phone"), isReg);
-    show($("f-tech"), isReg && role === "technician");
-    $("email-label").textContent = isReg ? "Email" : "Email or mobile number";
+    show($("f-address-block"), isReg);
+    show($("f-addr"), isReg && !isTech);                 // house / street: customers
+    show($("f-years"), isReg && isTech);                 // experience: technicians only
+    $("addr-title").textContent = isTech ? "Where you work" : "Your address";
+
     $("password").autocomplete = isReg ? "new-password" : "current-password";
+    $("password").placeholder = isReg ? "At least 6 characters" : "Your password";
     submit.textContent = isReg ? "Create account" : "Continue";
     $("fine").textContent = isReg
       ? "By creating an account, you agree to the HomeService OS terms of use."
@@ -240,28 +294,58 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     this.setAttribute("aria-label", p.type === "password" ? "Show password" : "Hide password");
   });
 
+  // ---- "Use my current location" ----
+  $("geo").addEventListener("click", function () {
+    geoNote.className = "au-geo-note";
+    if (!navigator.geolocation) { geoNote.textContent = "Location isn't available on this device. Your city and pincode will be used."; return; }
+    geoNote.textContent = "Getting your location…";
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        coords = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        geoNote.textContent = "Location saved. We'll use it to find the closest technicians.";
+        geoNote.className = "au-geo-note ok";
+      },
+      function () {
+        coords = null;
+        geoNote.textContent = "Couldn't get your location. You can still continue with your city and pincode.";
+      },
+      { timeout: 10000 }
+    );
+  });
+
   function fail(msg) { errBox.textContent = msg; errBox.classList.add("show"); }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     errBox.classList.remove("show");
-    var isReg = mode === "register";
+    var isReg = mode === "register", isTech = role === "technician";
     var email = $("email").value.trim(), password = $("password").value;
-    if (!email) return fail(isReg ? "Please enter your email." : "Please enter your email or mobile number.");
+    if (!email) return fail("Please enter your email.");
     if (!password) return fail("Please enter your password.");
 
     var body = { role: role, email: email, identifier: email, password: password };
+
     if (isReg) {
       var name = $("name").value.trim(), phone = $("phone").value.trim();
+      var city = $("city").value.trim(), pincode = $("pincode").value.trim();
       if (!name) return fail("Please enter your full name.");
       if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Please enter a valid email address.");
       if (!/^\d{10}$/.test(phone)) return fail("Please enter a 10-digit mobile number.");
       if (password.length < 6) return fail("Password must be at least 6 characters.");
-      body.name = name; body.phone = phone;
-      if (role === "technician") {
-        body.service_area = $("area").value.trim();
+
+      if (!isTech) {
+        var address = $("address").value.trim();
+        if (!address) return fail("Please enter your house / street address.");
+        body.address = address;
+      }
+      if (!city) return fail("Please enter your city.");
+      if (!/^\d{6}$/.test(pincode)) return fail("Please enter a 6-digit pincode.");
+
+      body.name = name; body.phone = phone; body.city = city; body.pincode = pincode;
+      if (coords) { body.latitude = coords.lat; body.longitude = coords.lng; }
+      if (isTech) {
+        body.service_area = city + " " + pincode;
         body.years_experience = Number($("years").value) || 0;
-        if (!body.service_area) return fail("Please enter your service area.");
       }
     }
 
@@ -281,13 +365,12 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
         if (!res.ok) throw new Error(res.data.error || res.data.message || ("Something went wrong (HTTP " + res.status + ")."));
         if (isReg) { location.href = "/login?role=" + role + "&registered=1"; return; }
         var next = params.get("next");
-        location.href = (next && next.charAt(0) === "/") ? next : HOME[role];
+        location.href = (next && next.charAt(0) === "/") ? next : (res.data.redirect || HOME[role]);
       })
       .catch(function (err) { fail(err.message); submit.disabled = false; submit.textContent = label; });
   });
 
   if (params.get("registered") === "1") {
-    // shown after a successful sign-up
     window.addEventListener("DOMContentLoaded", function () {
       $("sub").textContent = "Account created. Please sign in.";
     });
