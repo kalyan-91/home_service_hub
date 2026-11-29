@@ -42,7 +42,47 @@
 
 <!-- Sign in / Sign up role chooser -->
 <style>
-.au-link { cursor: pointer; }
+/* ----- Sign in / Sign up buttons in the top menu ----- */
+.au-actions {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-left: 14px; padding-left: 20px; border-left: 1px solid rgba(255,255,255,.2);
+}
+#main-nav .au-actions a.au-btn {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 999px; font-size: 15px; font-weight: 700; line-height: 1;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+}
+#main-nav .au-actions a.au-btn svg {
+  width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+#main-nav .au-actions a.au-signin {
+  color: #fff; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.4); box-shadow: none;
+}
+#main-nav .au-actions a.au-signin:hover {
+  background: rgba(255,255,255,.16); border-color: #fff; transform: translateY(-2px);
+}
+#main-nav .au-actions a.au-signup {
+  color: #fff; border: 1.5px solid transparent;
+  background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%);
+  box-shadow: 0 6px 18px rgba(224,123,57,.5);
+}
+#main-nav .au-actions a.au-signup::after {          /* shine sweep on hover */
+  content: ""; position: absolute; top: 0; left: -70%; width: 45%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent);
+  transform: skewX(-20deg); transition: left .6s ease;
+}
+#main-nav .au-actions a.au-signup:hover {
+  transform: translateY(-2px); box-shadow: 0 12px 26px rgba(224,123,57,.6);
+}
+#main-nav .au-actions a.au-signup:hover::after { left: 130%; }
+@media (max-width: 900px) {
+  .au-actions { width: 100%; margin: 12px 0 0; padding: 14px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.2); }
+  #main-nav .au-actions a.au-btn { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { #main-nav .au-actions a.au-btn, #main-nav .au-actions a.au-signup::after { transition: none; } }
+
 .au-overlay {
   position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
   padding: 20px; background: rgba(15, 30, 44, .65); backdrop-filter: blur(3px);
@@ -154,19 +194,24 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) close(); });
 
-  // Add the two buttons to the top menu
+  // Add Sign in / Sign up buttons to the top menu
   var nav = document.getElementById("main-nav");
   if (nav) {
-    function mk(text, mode) {
+    var LOGIN_ICON = '<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>';
+    var ADD_ICON = '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/>';
+    var box = document.createElement("span");
+    box.className = "au-actions";
+    function mk(text, mode, cls, icon) {
       var a = document.createElement("a");
       a.href = "/" + mode;
-      a.textContent = text;
-      a.className = "au-link";
+      a.className = "au-btn " + cls;
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span>' + text + '</span>';
       a.addEventListener("click", function (e) { e.preventDefault(); open(mode); });
-      nav.appendChild(a);
+      box.appendChild(a);
     }
-    mk("Sign in", "login");
-    mk("Sign up", "register");
+    mk("Sign in", "login", "au-signin", LOGIN_ICON);
+    mk("Sign up", "register", "au-signup", ADD_ICON);
+    nav.appendChild(box);
   }
 })();
 </script>
