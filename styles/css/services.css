@@ -514,3 +514,51 @@
   .sd-actions .sp-btn { flex: 1; }
   .sd-related__row .sp-card { width: 100%; margin-right: 0; }
 }
+
+
+/* =====================================================================
+   Orange page background + full-width sliding rows
+   (the same warm orange as the home page "Popular services" band)
+   ===================================================================== */
+
+/* The page itself: orange gradient with a faint dot pattern. :has() lets this
+   file restyle the body only on the services and service-detail pages. */
+body:has(.sp-page),
+body:has(.sd-page) {
+  background:
+    radial-gradient(rgba(255, 255, 255, .2) 1.2px, transparent 1.6px) 0 0 / 22px 22px,
+    linear-gradient(165deg, #FFBE5C 0%, #FF9A33 42%, #F26B1D 100%);
+  background-attachment: fixed;
+  overflow-x: clip;               /* full-width rows must not add a page scrollbar */
+}
+
+/* Text that sits directly on the orange */
+.sp-page h1 { color: #3A1503; }
+.sp-sub { color: #5A2A0A; }
+.sd-back { color: #4A1E04; }
+.sd-back:hover { color: #fff; }
+.sd-related h2 { color: #3A1503; }
+.sp-msg { color: #5A2A0A; background: rgba(255, 255, 255, .55); border-color: rgba(58, 21, 3, .25); }
+
+.sp-search { border-color: rgba(58, 21, 3, .12); }
+.sp-chip { background: rgba(255, 255, 255, .72); border-color: rgba(58, 21, 3, .12); }
+.sp-chip:hover { background: #fff; }
+
+.sp-lane__head { border-bottom-color: rgba(58, 21, 3, .22); }
+.sp-lane__title { color: #3A1503; }
+.sp-lane__icon { background: rgba(255, 255, 255, .9); box-shadow: 0 8px 18px -10px rgba(58, 21, 3, .5); }
+.sp-lane__count { color: #3A1503; background: rgba(255, 255, 255, .55); }
+.sp-arrow { border-color: transparent; box-shadow: 0 8px 18px -8px rgba(58, 21, 3, .55); }
+
+/* Full-width rows: the sliding strip breaks out of the centred page and runs
+   from one screen edge to the other. The first card still lines up with the
+   page content (the left padding equals the page margin). */
+.sp-lane__view {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50% + 4px);
+  scroll-padding-inline: calc(50vw - 50%);
+}
+.sp-lane__view.is-scroll {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+}
