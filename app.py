@@ -132,7 +132,7 @@ def create_app():
 
     @app.route("/technicians")
     def technicians_page():
-        return render_template("technicians/listing.html")
+        return render_template("technician/listing.html")
 
     # Uncomment once templates/technicians/detail.html exists
     # (the technician cards link to /technicians/<id>):
