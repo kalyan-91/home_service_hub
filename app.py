@@ -191,6 +191,14 @@ def create_app():
     def technician_login_page():
         return render_template("auth/technician_login.html")
 
+    @app.route("/login")
+    def login_page():
+        return render_template("auth/auth.html")
+        
+    @app.route("/register")
+    def register_page():
+        return render_template("auth/auth.html")
+
     # ---------------------------------------------------------------
     # Serve CSS from styles/css (Flask's default static folder only
     # covers the top-level "static" directory, so this extra route
