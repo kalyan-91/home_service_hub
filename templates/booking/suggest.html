@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Find the best technician — HomeService OS{% endblock %}
+
+{% block head %}
+<style>
+[hidden] { display: none !important; }
+.sg { --navy: #14283a; --blue: #0f4c81; --orange: #e07b39; --gold: #e8b630; --green: #2f8f5b; --muted: #5b6470; --line: #eadfc6;
+      max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; color: var(--navy); font-family: "Inter", system-ui, sans-serif; }
+
+.sg-hero { padding: 30px 32px; margin-bottom: 22px; color: #fff; border-radius: 22px; border-bottom: 4px solid var(--gold);
+  background: linear-gradient(135deg, #14283a 0%, #123a63 55%, #0f4c85 100%); box-shadow: 0 18px 40px rgba(20, 40, 58, .22); }
+.sg-hero .eyebrow { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.sg-hero h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 800; color: #fff; }
+.sg-hero p { margin: 8px 0 0; color: #cfdcec; max-width: 60ch; line-height: 1.5; }
+
+.sg-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 22px; margin-bottom: 22px; background: #fffdf8; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 8px 24px rgba(20, 40, 58, .07); }
+@media (max-width: 900px) { .sg-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .sg-form { grid-template-columns: 1fr; } }
+.sg-field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+.sg-field input, .sg-field select {
+  width: 100%; padding: 11px 12px; font: inherit; font-size: 15px; color: var(--navy); background: #fff;
+  border: 1.5px solid #dccfb3; border-radius: 12px; outline: none; transition: border-color .2s ease, box-shadow .2s ease;
+}
+.sg-field input:focus, .sg-field select:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(224, 123, 57, .18); }
+.sg-wide { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sg-geo { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; font: inherit; font-size: 14px; font-weight: 700; color: var(--blue); background: #fff; border: 1.5px solid #cdd9e6; border-radius: 12px; cursor: pointer; }
+.sg-geo:hover { border-color: var(--blue); background: #f3f8fd; }
+.sg-geo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sg-note { font-size: 13px; color: var(--muted); }
+.sg-note.ok { color: var(--green); font-weight: 600; }
+.sg-go { margin-left: auto; padding: 13px 26px; font: inherit; font-size: 15px; font-weight: 800; color: #fff; border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); box-shadow: 0 8px 18px rgba(224, 123, 57, .35); transition: transform .18s ease; }
+.sg-go:hover:not(:disabled) { transform: translateY(-2px); }
+.sg-go:disabled { opacity: .65; cursor: wait; }
+
+.sg-msg { padding: 14px 16px; margin-bottom: 18px; font-size: 14.5px; font-weight: 600; border-radius: 14px; color: #a12a1b; background: #fde8e4; border: 1px solid #f5c2b9; }
+.sg-info { padding: 14px 16px; margin-bottom: 18px; font-size: 14.5px; border-radius: 14px; color: #3d4a5a; background: #f1e8d3; }
+
+.sg-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 15px; color: var(--muted); }
+.sg-sum strong { color: var(--navy); }
+.sg-chip { padding: 5px 12px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #fbf0cf; color: #7a5200; }
+
+.sg-list { display: grid; gap: 16px; }
+.sg-card { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 20px 22px; background: #fffdf8; border: 1.5px solid var(--line); border-radius: 20px; box-shadow: 0 8px 22px rgba(20, 40, 58, .06); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.sg-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(20, 40, 58, .12); }
+.sg-card.best { border-color: var(--orange); box-shadow: 0 12px 30px rgba(224, 123, 57, .2); }
+@media (max-width: 700px) { .sg-card { grid-template-columns: 48px minmax(0, 1fr); } .sg-cta { grid-column: 1 / -1; } }
+.sg-av { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-size: 1.3rem; font-weight: 800; color: #fff; border-radius: 16px; background: linear-gradient(135deg, #0f4c81, #14283a); }
+.sg-card.best .sg-av { background: linear-gradient(135deg, #f2a45e, #d4651f); }
+.sg-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.1rem; font-weight: 800; }
+.sg-badge { padding: 3px 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; border-radius: 999px; color: #fff; background: var(--orange); }
+.sg-badge.alt { color: var(--blue); background: #dfeaf6; }
+.sg-badge.green { color: #1f6b43; background: #e3f5ea; }
+.sg-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; font-size: 14px; color: var(--muted); }
+.sg-meta b { color: var(--navy); }
+.sg-skills { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.sg-bar { margin-top: 10px; max-width: 340px; }
+.sg-bar span { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.sg-bar i { display: block; height: 8px; border-radius: 6px; background: #efe6d0; overflow: hidden; }
+.sg-bar i::after { content: ""; display: block; height: 100%; width: var(--w, 0%); border-radius: 6px; background: linear-gradient(90deg, #e8b630, #e07b39); }
+.sg-cta { display: inline-block; padding: 12px 20px; font-size: 14.5px; font-weight: 800; text-align: center; text-decoration: none; color: #fff; border-radius: 12px; background: var(--navy); transition: transform .18s ease; }
+.sg-cta:hover { transform: translateY(-2px); }
+.sg-card.best .sg-cta { background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); box-shadow: 0 8px 18px rgba(224, 123, 57, .35); }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="sg">
+  <section class="sg-hero">
+    <span class="eyebrow">Smart suggestions</span>
+    <h1>Find the best technician for your job</h1>
+    <p>We rank verified technicians by distance, rating, price and availability for the day and time you choose.</p>
+  </section>
+
+  <form class="sg-form" id="sg-form" novalidate>
+    <div class="sg-field"><label for="svc">Service</label><select id="svc"></select></div>
+    <div class="sg-field"><label for="date">Date</label><input id="date" type="date"></div>
+    <div class="sg-field"><label for="time">Start time</label><input id="time" type="time" value="10:00"></div>
+    <div class="sg-field"><label for="radius">Search radius</label>
+      <select id="radius"><option value="5">5 km</option><option value="10">10 km</option><option value="15" selected>15 km</option><option value="25">25 km</option><option value="50">50 km</option></select>
+    </div>
+    <div class="sg-field"><label for="pincode">Pincode</label><input id="pincode" inputmode="numeric" maxlength="6" placeholder="e.g. 515001"></div>
+    <div class="sg-field"><label for="city">City</label><input id="city" placeholder="e.g. Anantapur"></div>
+    <div class="sg-field"><label for="budget">Budget (optional)</label><input id="budget" type="number" min="0" placeholder="e.g. 800"></div>
+    <div class="sg-field sg-wide">
+      <button type="button" class="sg-geo" id="geo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Use my current location</button>
+      <span class="sg-note" id="geo-note">Leave the location empty to use your saved address.</span>
+      <button type="submit" class="sg-go" id="go">Find technicians</button>
+    </div>
+  </form>
+
+  <div id="out"></div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+{% raw %}
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search);
+  var coords = null;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function money(n) { return "\u20B9" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 }); }
+
+  // default date = tomorrow
+  var t = new Date(); t.setDate(t.getDate() + 1);
+  $("date").value = t.toISOString().slice(0, 10);
+  $("date").min = new Date().toISOString().slice(0, 10);
+  if (qs.get("pincode")) $("pincode").value = qs.get("pincode");
+  if (qs.get("city")) $("city").value = qs.get("city");
+
+  // ---- services dropdown (falls back to a plain number box if the list can't be read)
+  function useNumberBox(value) {
+    var input = document.createElement("input");
+    input.id = "svc"; input.type = "number"; input.min = "1"; input.placeholder = "Service ID";
+    if (value) input.value = value;
+    $("svc").replaceWith(input);
+  }
+  fetch("/api/services", { credentials: "same-origin" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      var list = Array.isArray(j) ? j : (j && (j.services || j.data)) || [];
+      if (!list.length) return useNumberBox(qs.get("service_id"));
+      $("svc").innerHTML = list.map(function (s) {
+        var id = s.service_id != null ? s.service_id : s.id;
+        return '<option value="' + esc(id) + '">' + esc(s.name || s.service_name || ("Service " + id)) + "</option>";
+      }).join("");
+      if (qs.get("service_id")) $("svc").value = qs.get("service_id");
+    })
+    .catch(function () { useNumberBox(qs.get("service_id")); });
+
+  // ---- location
+  $("geo").addEventListener("click", function () {
+    var note = $("geo-note");
+    note.className = "sg-note";
+    if (!navigator.geolocation) { note.textContent = "Location isn't available here. Use your pincode or city."; return; }
+    note.textContent = "Getting your location…";
+    navigator.geolocation.getCurrentPosition(function (p) {
+      coords = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) };
+      note.textContent = "Location set. Technicians will be ranked by real distance.";
+      note.className = "sg-note ok";
+    }, function () {
+      coords = null;
+      note.textContent = "Couldn't get your location. Use your pincode or city instead.";
+    }, { timeout: 10000 });
+  });
+
+  // ---- results
+  function stars(avg, n) { return n > 0 && avg != null ? "\u2605 " + Number(avg).toFixed(1) + " (" + n + ")" : "New, no reviews yet"; }
+
+  function render(data, svc, date, time) {
+    var list = data.technicians || [];
+    var out = $("out");
+    if (!list.length) {
+      out.innerHTML = '<div class="sg-info"><strong>No technicians match yet.</strong> Try a larger radius, another time or day, or remove the budget limit.</div>';
+      return;
+    }
+
+    var closest = null, topRated = null;
+    list.forEach(function (t) {
+      if (t.distance_km != null && (closest === null || t.distance_km < closest.distance_km)) closest = t;
+      if (t.review_count > 0 && (topRated === null || t.average_rating > topRated.average_rating)) topRated = t;
+    });
+
+    var first = list[0];
+    var priceChip = first.price_low != null
+      ? '<span class="sg-chip">Typical price ' + money(first.price_low) + (first.price_high !== first.price_low ? " \u2013 " + money(first.price_high) : "") + "</span>" : "";
+    var budgetChip = first.budget_status === "within_budget" ? '<span class="sg-chip">Within your budget</span>'
+      : first.budget_status === "partially_within_budget" ? '<span class="sg-chip">Partly within your budget</span>' : "";
+
+    var html = '<div class="sg-sum"><strong>' + list.length + " technician" + (list.length > 1 ? "s" : "") + " found</strong>" + priceChip + budgetChip + "</div>";
+    html += '<div class="sg-list">' + list.map(function (t, i) {
+      var pct = Math.round((t.match_score || 0) * 100);
+      var badges = (i === 0 ? '<span class="sg-badge">Best match</span>' : "") +
+        (t === closest ? '<span class="sg-badge alt">Closest</span>' : "") +
+        (t === topRated ? '<span class="sg-badge green">Top rated</span>' : "");
+      var dist = t.distance_km != null ? "<span><b>" + t.distance_km + " km</b> away</span>" : "<span>Serves your area</span>";
+      var exp = t.years_experience ? "<span><b>" + t.years_experience + " yrs</b> experience</span>" : "";
+      var link = "/bookings/new?service_id=" + encodeURIComponent(svc) + "&technician_id=" + t.technician_id +
+        "&date=" + encodeURIComponent(date) + "&time=" + encodeURIComponent(time);
+      return '<article class="sg-card' + (i === 0 ? " best" : "") + '">' +
+        '<span class="sg-av">' + esc((t.name || "T").charAt(0).toUpperCase()) + "</span>" +
+        "<div>" +
+          '<h3 class="sg-name">' + esc(t.name || "Technician #" + t.technician_id) + badges + "</h3>" +
+          '<p class="sg-meta">' + dist + "<span>" + esc(stars(t.average_rating, t.review_count)) + "</span>" + exp +
+            (t.service_area ? "<span>" + esc(t.service_area) + "</span>" : "") + "</p>" +
+          (t.skills ? '<p class="sg-skills">Skills: ' + esc(t.skills) + "</p>" : "") +
+          '<div class="sg-bar"><span>' + pct + '% match</span><i style="--w:' + pct + '%"></i></div>' +
+        "</div>" +
+        '<a class="sg-cta" href="' + link + '">Book this technician</a>' +
+      "</article>";
+    }).join("") + "</div>";
+    out.innerHTML = html;
+  }
+
+  $("sg-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var out = $("out"), go = $("go");
+    var svc = $("svc").value, date = $("date").value, time = $("time").value;
+    if (!svc) { out.innerHTML = '<div class="sg-msg">Please choose a service.</div>'; return; }
+    if (!date || !time) { out.innerHTML = '<div class="sg-msg">Please choose a date and a start time.</div>'; return; }
+
+    var body = {
+      service_id: Number(svc), date: date, start_time: time,
+      max_distance_km: Number($("radius").value), limit: 10
+    };
+    if ($("pincode").value.trim()) body.pincode = $("pincode").value.trim();
+    if ($("city").value.trim()) body.city = $("city").value.trim();
+    if ($("budget").value) body.budget = Number($("budget").value);
+    if (coords) { body.lat = coords.lat; body.lng = coords.lng; }
+
+    go.disabled = true; go.textContent = "Searching…";
+    out.innerHTML = "";
+    fetch("/api/match/technicians", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || "Something went wrong. Please try again.");
+        render(res.j, svc, date, time);
+      })
+      .catch(function (err) { out.innerHTML = '<div class="sg-msg">' + esc(err.message) + "</div>"; })
+      .then(function () { go.disabled = false; go.textContent = "Find technicians"; });
+  });
+})();
+</script>
+{% endraw %}
+{% endblock %}
