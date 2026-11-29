@@ -40,6 +40,137 @@
   </div>
 </footer>
 
+<!-- Sign in / Sign up role chooser -->
+<style>
+.au-link { cursor: pointer; }
+.au-overlay {
+  position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(15, 30, 44, .65); backdrop-filter: blur(3px);
+}
+.au-overlay.open { display: flex; animation: au-fade .2s ease; }
+@keyframes au-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes au-pop { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+
+.au-box {
+  position: relative; width: 100%; max-width: 640px; padding: 34px 30px 28px; border-radius: 20px;
+  background: #fffdf8; border-top: 5px solid #e8b630; box-shadow: 0 30px 70px rgba(0,0,0,.35);
+  animation: au-pop .28s ease; font-family: "Inter", system-ui, sans-serif;
+}
+.au-close {
+  position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: #f5eedd; color: #14283a; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.au-close:hover { background: #ecdfc4; }
+.au-box h2 { margin: 0 0 6px; font-size: 1.7rem; color: #14283a; text-align: center; }
+.au-box > p { margin: 0 0 24px; text-align: center; color: #5b6470; }
+
+.au-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.au-role {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 14px; text-align: center;
+  text-decoration: none; color: inherit; background: #fff; border: 2px solid #ece4d2; border-radius: 16px;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.au-role:hover, .au-role:focus-visible {
+  transform: translateY(-5px); border-color: #e07b39; box-shadow: 0 14px 26px rgba(20,40,58,.14); outline: none;
+}
+.au-role .ic {
+  display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 16px;
+  background: linear-gradient(135deg, #fff3e6, #ffe3c7); box-shadow: inset 0 0 0 1px #f3d9bd;
+}
+.au-role svg { width: 28px; height: 28px; fill: none; stroke: #e07b39; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.au-role strong { color: #14283a; font-size: 1.05rem; }
+.au-role span.d { color: #5b6470; font-size: 13px; line-height: 1.4; }
+
+.au-note { margin: 18px 0 0; text-align: center; color: #5b6470; font-size: 14px; }
+.au-note a { color: #e07b39; font-weight: 700; text-decoration: none; cursor: pointer; }
+.au-note a:hover { text-decoration: underline; }
+.au-admin-note { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #f5eedd; color: #5b6470; font-size: 13px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .au-overlay.open, .au-box { animation: none; } }
+</style>
+
+<div class="au-overlay" id="au-overlay" role="dialog" aria-modal="true" aria-labelledby="au-title" hidden>
+  <div class="au-box">
+    <button type="button" class="au-close" id="au-close" aria-label="Close">&times;</button>
+    <h2 id="au-title">Sign in</h2>
+    <p id="au-sub">Who are you?</p>
+    <div class="au-roles" id="au-roles"></div>
+    <div class="au-admin-note" id="au-admin-note" hidden>Admin accounts are created by the system administrator, so admins can only sign in.</div>
+    <p class="au-note" id="au-switch"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var overlay = document.getElementById("au-overlay");
+  var rolesBox = document.getElementById("au-roles");
+  var title = document.getElementById("au-title");
+  var sub = document.getElementById("au-sub");
+  var sw = document.getElementById("au-switch");
+  var adminNote = document.getElementById("au-admin-note");
+  var lastFocus = null;
+
+  var ICON = {
+    customer:   '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+    technician: '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
+    admin:      '<path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>'
+  };
+  var ROLES = [
+    { id: "customer",   name: "Customer",   desc: "Book services and track your jobs" },
+    { id: "technician", name: "Technician", desc: "Get jobs and manage your work" },
+    { id: "admin",      name: "Admin",      desc: "Manage customers, technicians and bookings" }
+  ];
+
+  function open(mode) {                       // mode = "login" or "register"
+    var isLogin = mode === "login";
+    title.textContent = isLogin ? "Sign in" : "Sign up";
+    sub.textContent = isLogin ? "Who are you signing in as?" : "Who are you signing up as?";
+    var list = isLogin ? ROLES : ROLES.filter(function (r) { return r.id !== "admin"; });
+    rolesBox.innerHTML = list.map(function (r) {
+      return '<a class="au-role" href="/' + mode + '?role=' + r.id + '">' +
+        '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[r.id] + '</svg></span>' +
+        '<strong>' + r.name + '</strong><span class="d">' + r.desc + '</span></a>';
+    }).join("");
+    adminNote.hidden = isLogin;
+    sw.innerHTML = isLogin
+      ? 'New here? <a data-switch="register">Create an account</a>'
+      : 'Already have an account? <a data-switch="login">Sign in</a>';
+    lastFocus = document.activeElement;
+    overlay.hidden = false;
+    overlay.classList.add("open");
+    var firstRole = rolesBox.querySelector("a");
+    if (firstRole) firstRole.focus();
+  }
+  function close() {
+    overlay.classList.remove("open");
+    overlay.hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  overlay.addEventListener("click", function (e) {
+    if (e.target === overlay || e.target.id === "au-close") close();
+    var s = e.target.getAttribute && e.target.getAttribute("data-switch");
+    if (s) open(s);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) close(); });
+
+  // Add the two buttons to the top menu
+  var nav = document.getElementById("main-nav");
+  if (nav) {
+    function mk(text, mode) {
+      var a = document.createElement("a");
+      a.href = "/" + mode;
+      a.textContent = text;
+      a.className = "au-link";
+      a.addEventListener("click", function (e) { e.preventDefault(); open(mode); });
+      nav.appendChild(a);
+    }
+    mk("Sign in", "login");
+    mk("Sign up", "register");
+  }
+})();
+</script>
+
 {% block scripts %}{% endblock %}
 </body>
 </html>
