@@ -9,6 +9,167 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles/css/styles.css">
 <link rel="stylesheet" href="/styles/css/customer_dashboard.css">
+
+<!-- Look and feel for this page. Loaded after customer_dashboard.css so it wins. -->
+<style>
+:root {
+  --c-navy: #14283a; --c-blue: #0f4c81; --c-orange: #e07b39; --c-gold: #e8b630;
+  --c-cream: #f5eedd; --c-line: #eadfc6; --c-muted: #5b6470;
+}
+[hidden] { display: none !important; }
+body { background: var(--c-cream); font-family: "Inter", system-ui, sans-serif; color: var(--c-navy); }
+
+/* ---------- page layout: one even gap between every block ---------- */
+.cd { display: flex; flex-direction: column; gap: 22px; padding-top: 28px; padding-bottom: 56px; }
+.cd > * { margin: 0; }
+
+/* ---------- welcome banner ---------- */
+.cd .cd-welcome {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px;
+  padding: 34px 36px; border-radius: 22px; color: #fff; border-bottom: 4px solid var(--c-gold);
+  background: linear-gradient(135deg, #14283a 0%, #123a63 55%, #0f4c85 100%);
+  box-shadow: 0 18px 40px rgba(20, 40, 58, .22);
+}
+.cd .cd-welcome::before {
+  content: ""; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 182, 48, .28), rgba(232, 182, 48, 0) 70%);
+}
+.cd .cd-welcome::after {
+  content: ""; position: absolute; left: 38%; bottom: -120px; width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 70%);
+}
+.cd .cd-welcome > * { position: relative; z-index: 1; }
+.cd .cd-eyebrow { display: inline-block; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--c-gold); }
+.cd .cd-welcome h1 { margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 800; line-height: 1.15; letter-spacing: -.01em; color: #fff; }
+.cd .cd-welcome p { margin: 8px 0 0; font-size: 1.05rem; color: #cfdcec; }
+.cd .cd-welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* ---------- buttons ---------- */
+.cd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; font: inherit; font-size: 15px; font-weight: 700;
+  line-height: 1.2; text-decoration: none; cursor: pointer; border: 1.5px solid transparent; border-radius: 12px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+}
+.cd-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.cd-btn:disabled { opacity: .5; cursor: not-allowed; }
+.cd-btn:focus-visible { outline: 3px solid var(--c-gold); outline-offset: 2px; }
+.cd-btn-light { background: #fff; color: var(--c-navy); box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
+.cd-btn-ghost { background: rgba(255, 255, 255, .08); color: #fff; border-color: rgba(255, 255, 255, .45); }
+.cd-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .18); border-color: #fff; }
+.cd-btn-primary { background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); color: #fff; box-shadow: 0 8px 18px rgba(224, 123, 57, .35); }
+.cd-btn-primary:hover:not(:disabled) { box-shadow: 0 12px 24px rgba(224, 123, 57, .48); }
+.cd-btn-ghost-dark { background: #fff; color: var(--c-navy); border-color: #d8cdb4; }
+.cd-btn-ghost-dark:hover:not(:disabled) { border-color: var(--c-navy); }
+.cd-btn-sm { padding: 9px 16px; font-size: 14px; border-radius: 10px; }
+
+/* ---------- stat cards ---------- */
+.cd .cd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.cd .cd-stat {
+  position: relative; display: flex; flex-direction: row; align-items: center; gap: 16px; padding: 20px 20px 20px 22px;
+  background: #fffdf8; border: 1px solid var(--c-line); border-radius: 18px; box-shadow: 0 6px 18px rgba(20, 40, 58, .06);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.cd .cd-stat::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent, var(--c-blue)); }
+.cd .cd-stat:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(20, 40, 58, .12); }
+.cd .cd-stat:nth-child(1) { --accent: #0f4c85; --tint: #dfeaf6; }
+.cd .cd-stat:nth-child(2) { --accent: #e07b39; --tint: #fde9da; }
+.cd .cd-stat:nth-child(3) { --accent: #d19a14; --tint: #fbf0cf; }
+.cd .cd-stat:nth-child(4) { --accent: #2f8f5b; --tint: #dcf1e4; }
+.cd .cd-stat-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: var(--tint); color: var(--accent); }
+.cd .cd-stat-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cd .cd-stat-body { display: flex; flex-direction: column; min-width: 0; }
+.cd .cd-stat-num { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: var(--c-navy); }
+.cd .cd-stat-text { font-size: 1.05rem; font-weight: 700; line-height: 1.25; color: var(--c-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd .cd-stat-label { margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--c-muted); }
+
+/* ---------- quick actions ---------- */
+.cd .cd-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.cd .cd-qa {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; color: var(--c-navy);
+  background: #fffdf8; border: 1px solid var(--c-line); border-radius: 16px; box-shadow: 0 6px 18px rgba(20, 40, 58, .05);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.cd .cd-qa:hover { transform: translateY(-3px); border-color: var(--c-orange); box-shadow: 0 14px 28px rgba(224, 123, 57, .16); }
+.cd .cd-qa:focus-visible { outline: 3px solid var(--c-gold); outline-offset: 2px; }
+.cd .cd-qa-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #fff3e6, #ffe3c7); color: var(--c-orange); }
+.cd .cd-qa-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cd .cd-qa strong { display: block; font-size: 15px; font-weight: 700; }
+.cd .cd-qa small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--c-muted); }
+.cd .cd-qa-go { margin-left: auto; color: #b3bac4; font-weight: 700; transition: transform .2s ease, color .2s ease; }
+.cd .cd-qa:hover .cd-qa-go { color: var(--c-orange); transform: translateX(3px); }
+
+/* ---------- panels ---------- */
+.cd .cd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 22px; align-items: start; }
+.cd .cd-panel { padding: 24px; background: #fffdf8; border: 1px solid var(--c-line); border-radius: 20px; box-shadow: 0 8px 24px rgba(20, 40, 58, .07); }
+.cd .cd-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cd .cd-panel-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--c-navy); }
+.cd .cd-panel-head h2::before { content: ""; width: 5px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, var(--c-gold), var(--c-orange)); }
+
+/* home cards */
+.cd .cd-homes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cd .cd-homes li {
+  padding: 14px 16px; background: #fff; border: 1.5px solid var(--c-line); border-radius: 14px; cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+.cd .cd-homes li:hover { border-color: #d9b86a; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20, 40, 58, .08); }
+.cd .cd-homes li.active, .cd .cd-homes li.is-active, .cd .cd-homes li.selected,
+.cd .cd-homes li[aria-selected="true"], .cd .cd-homes li[aria-current="true"] {
+  border-color: var(--c-orange); background: #fff7ee; box-shadow: 0 0 0 3px rgba(224, 123, 57, .15);
+}
+
+/* empty states */
+.cd .cd-empty {
+  margin: 0; padding: 26px 18px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--c-muted);
+  background: repeating-linear-gradient(135deg, #fbf6ea, #fbf6ea 10px, #f8f1e1 10px, #f8f1e1 20px);
+  border: 1.5px dashed #dccfb3; border-radius: 14px;
+}
+
+/* appliance table */
+.cd .cd-table-wrap { overflow-x: auto; }
+.cd .cd-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14.5px; }
+.cd .cd-table th {
+  padding: 12px 14px; text-align: left; white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: #8a7a55; background: #faf4e4; border-bottom: 1px solid var(--c-line);
+}
+.cd .cd-table th:first-child { border-radius: 12px 0 0 12px; }
+.cd .cd-table th:last-child { border-radius: 0 12px 12px 0; }
+.cd .cd-table td { padding: 14px; border-bottom: 1px solid #f1e9d6; vertical-align: middle; }
+.cd .cd-table tbody tr { transition: background .15s ease; }
+.cd .cd-table tbody tr:hover td { background: #fffaf0; }
+.cd .cd-table tbody tr:last-child td { border-bottom: 0; }
+
+/* ---------- dialogs ---------- */
+.cd-dialog { width: min(540px, 92vw); padding: 0; border: 0; border-radius: 22px; color: var(--c-navy); background: #fffdf8; box-shadow: 0 30px 80px rgba(10, 20, 34, .45); }
+.cd-dialog::backdrop { background: rgba(20, 40, 58, .55); backdrop-filter: blur(3px); }
+.cd-dialog form { margin: 0; padding: 28px 28px 24px; border-top: 5px solid var(--c-gold); border-radius: 22px; }
+.cd-dialog h3 { margin: 0 0 18px; font-size: 1.4rem; font-weight: 800; }
+.cd-dialog label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: var(--c-navy); }
+.cd-dialog input, .cd-dialog select {
+  display: block; width: 100%; margin-top: 6px; padding: 12px 13px; font: inherit; font-size: 15px; font-weight: 400; color: var(--c-navy);
+  background: #fff; border: 1.5px solid #dccfb3; border-radius: 12px; outline: none; box-sizing: border-box;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.cd-dialog input:focus, .cd-dialog select:focus { border-color: var(--c-orange); box-shadow: 0 0 0 4px rgba(224, 123, 57, .18); }
+.cd-dialog .cd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cd-dialog .cd-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+/* ---------- gentle entrance ---------- */
+@keyframes cdUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.cd .cd-welcome, .cd .cd-stats, .cd .cd-quick, .cd .cd-grid { animation: cdUp .5s ease both; }
+.cd .cd-stats { animation-delay: .06s; } .cd .cd-quick { animation-delay: .12s; } .cd .cd-grid { animation-delay: .18s; }
+@media (prefers-reduced-motion: reduce) { .cd *, .cd-btn { animation: none !important; transition: none !important; } }
+
+/* ---------- small screens ---------- */
+@media (max-width: 1000px) {
+  .cd .cd-stats, .cd .cd-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd .cd-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .cd .cd-welcome { padding: 26px 22px; }
+  .cd .cd-stats, .cd .cd-quick { grid-template-columns: 1fr; }
+  .cd-dialog .cd-row { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
 </head>
 <body>
 
@@ -23,7 +184,7 @@
       <a href="/technicians">Technicians</a>
       <a href="/bookings">Bookings</a>
       <a href="/customer" aria-current="page">My account</a>
-      <a href="/admin/dashboard">Admin</a>
+      <a href="/bookings/new?service_id=1">Book a service</a>
     </nav>
   </div>
 </div>
@@ -31,21 +192,58 @@
 <div class="cd">
   <section class="cd-welcome">
     <div>
+      <span class="cd-eyebrow">Customer dashboard</span>
       <h1 id="cd-greeting">Welcome back</h1>
       <p id="cd-subtitle">Here is what is happening with your homes.</p>
     </div>
     <div class="cd-welcome-actions">
       <a class="cd-btn cd-btn-light" href="/bookings/new">Request a service</a>
       <button class="cd-btn cd-btn-ghost" id="btn-add-home" type="button">Add home</button>
+      <button class="cd-btn cd-btn-ghost" id="btn-signout" type="button">Sign out</button>
     </div>
   </section>
 
   <section class="cd-stats" aria-label="Summary">
-    <div class="cd-stat"><span class="cd-stat-num" id="stat-homes">–</span><span class="cd-stat-label">Homes</span></div>
-    <div class="cd-stat"><span class="cd-stat-num" id="stat-appliances">–</span><span class="cd-stat-label">Appliances</span></div>
-    <div class="cd-stat"><span class="cd-stat-num" id="stat-warranty">–</span><span class="cd-stat-label">Warranties ending in 60 days</span></div>
-    <div class="cd-stat"><span class="cd-stat-text" id="stat-current">–</span><span class="cd-stat-label">Current home</span></div>
+    <div class="cd-stat">
+      <span class="cd-stat-ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
+      <div class="cd-stat-body"><span class="cd-stat-num" id="stat-homes">–</span><span class="cd-stat-label">Homes</span></div>
+    </div>
+    <div class="cd-stat">
+      <span class="cd-stat-ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M8 6h.01M12 6h.01M12 13a3 3 0 100 6 3 3 0 000-6z"/></svg></span>
+      <div class="cd-stat-body"><span class="cd-stat-num" id="stat-appliances">–</span><span class="cd-stat-label">Appliances</span></div>
+    </div>
+    <div class="cd-stat">
+      <span class="cd-stat-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <div class="cd-stat-body"><span class="cd-stat-num" id="stat-warranty">–</span><span class="cd-stat-label">Warranties ending in 60 days</span></div>
+    </div>
+    <div class="cd-stat">
+      <span class="cd-stat-ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      <div class="cd-stat-body"><span class="cd-stat-text" id="stat-current">–</span><span class="cd-stat-label">Current home</span></div>
+    </div>
   </section>
+
+  <nav class="cd-quick" aria-label="Quick actions">
+    <a class="cd-qa" href="/bookings/new">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+      <span><strong>Book a service</strong><small>Pick a slot that suits you</small></span>
+      <span class="cd-qa-go">&rsaquo;</span>
+    </a>
+    <a class="cd-qa" href="/technicians">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6a2 2 0 0 1 0 2.8l-5.6 5.6a2 2 0 0 1-2.8 0L2 10.4a2 2 0 0 1 0-2.8l2.4-2.4a4 4 0 0 0 5 5z"/></svg></span>
+      <span><strong>Find technicians</strong><small>Verified and near you</small></span>
+      <span class="cd-qa-go">&rsaquo;</span>
+    </a>
+    <a class="cd-qa" href="/bookings">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
+      <span><strong>My bookings</strong><small>Track every job</small></span>
+      <span class="cd-qa-go">&rsaquo;</span>
+    </a>
+    <a class="cd-qa" href="/payments">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
+      <span><strong>Payments</strong><small>Receipts and dues</small></span>
+      <span class="cd-qa-go">&rsaquo;</span>
+    </a>
+  </nav>
 
   <div class="cd-grid">
     <section class="cd-panel">
@@ -129,6 +327,13 @@
 </dialog>
 
 <script src="/styles/js/customer.js"></script>
+<script>
+// Sign out: ends the session on the server, then returns to the sign-in page
+document.getElementById('btn-signout').addEventListener('click', async function () {
+  try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  location.href = '/login';
+});
+</script>
 
 </body>
 </html>
