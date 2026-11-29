@@ -1,26 +1,318 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Technicians — HomeService OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles/css/styles.css">
+<style>
+:root {
+  --tc-navy: #14283a; --tc-blue: #0f4c81; --tc-orange: #e07b39;
+  --tc-gold: #e8b630; --tc-green: #2f8f5b; --tc-text: #5b6470;
+}
 
-{% block title %}Technicians{% endblock %}
+/* ---------- Banner ---------- */
+.tc-banner {
+  background: linear-gradient(135deg, #14283a 0%, #0f4c81 100%);
+  border-bottom: 4px solid var(--tc-gold); color: #fff; padding: 52px 0 46px;
+}
+.tc-banner .in { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+.tc-banner h1 { margin: 0 0 8px; font-size: 2.4rem; color: #fff; }
+.tc-banner p { margin: 0 0 24px; opacity: .88; font-size: 1.1rem; }
+.tc-search { position: relative; max-width: 520px; }
+.tc-search svg {
+  position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%);
+  fill: none; stroke: #8a95a3; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.tc-search input {
+  width: 100%; box-sizing: border-box; padding: 14px 16px 14px 46px; font: inherit; font-size: 16px;
+  border: 2px solid transparent; border-radius: 12px; background: #fff; color: var(--tc-navy);
+  box-shadow: 0 8px 20px rgba(0,0,0,.2); outline: none;
+}
+.tc-search input:focus { border-color: var(--tc-gold); }
 
-{% block content %}
-<section class="page-header">
-  <h1>Technicians</h1>
-  <p>Verified technicians available on the platform.</p>
-</section>
+/* ---------- Layout ---------- */
+.tc-page { max-width: 1100px; margin: 0 auto; padding: 36px 20px 72px; }
+.tc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 26px; }
+.tc-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.tc-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; font: inherit; font-weight: 600;
+  color: var(--tc-navy); background: #fff; border: 1px solid #e3dac6; border-radius: 999px; cursor: pointer;
+  transition: all .2s ease;
+}
+.tc-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tc-chip:hover { border-color: var(--tc-orange); transform: translateY(-2px); }
+.tc-chip.active { background: var(--tc-orange); border-color: var(--tc-orange); color: #fff; box-shadow: 0 6px 14px rgba(224,123,57,.35); }
+.tc-count { color: var(--tc-text); font-weight: 600; }
 
-<div class="filter-bar" id="sort-filters" role="group" aria-label="Sort technicians">
-  <button type="button" class="chip is-active" data-sort="rating">Top rated</button>
-  <button type="button" class="chip" data-sort="experience">Most experienced</button>
+/* ---------- Cards with rotating shine ---------- */
+@property --tc-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes tc-spin { to { --tc-angle: 360deg; } }
+@keyframes tc-fade { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes tc-pulse { 50% { opacity: .45; } }
+
+.tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+.tc-card {
+  --accent: var(--tc-blue);
+  position: relative; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  padding: 28px 24px 22px; border-radius: 16px; border: 2px solid transparent;
+  background:
+    linear-gradient(#fffdf8, #fffdf8) padding-box,
+    conic-gradient(from var(--tc-angle),
+      #ece4d2 0deg, #ece4d2 235deg, rgba(232,182,48,.15) 250deg,
+      var(--tc-gold) 305deg, var(--tc-orange) 335deg, #fff6d6 350deg, #ece4d2 360deg) border-box;
+  box-shadow: 0 2px 8px rgba(20,40,58,.05);
+  animation: tc-spin 5s linear infinite, tc-fade .5s ease both;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.tc-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--accent); }
+.tc-card:nth-child(4n+2) { --accent: var(--tc-orange); animation-delay: -1.2s, 0s; }
+.tc-card:nth-child(4n+3) { --accent: var(--tc-gold);   animation-delay: -2.4s, 0s; }
+.tc-card:nth-child(4n+4) { --accent: var(--tc-green);  animation-delay: -3.6s, 0s; }
+.tc-card:hover { transform: translateY(-8px); animation-duration: 1.8s, .5s;
+  box-shadow: 0 18px 34px rgba(20,40,58,.16), 0 0 22px rgba(232,182,48,.35); }
+
+.tc-head { display: flex; align-items: center; gap: 16px; }
+.tc-avatar {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px;
+  border-radius: 50%; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: .02em;
+  background: linear-gradient(135deg, var(--accent), var(--tc-navy));
+  box-shadow: 0 8px 18px rgba(20,40,58,.25), 0 0 0 4px #fff3e6;
+}
+.tc-name { margin: 0; font-size: 1.2rem; color: var(--tc-navy); line-height: 1.25; }
+.tc-verified {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 700;
+  color: var(--tc-green);
+}
+.tc-verified svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.tc-rating { display: flex; align-items: center; gap: 8px; }
+.tc-stars { display: inline-flex; gap: 2px; }
+.tc-stars svg { width: 18px; height: 18px; stroke: var(--tc-gold); stroke-width: 1.6; stroke-linejoin: round; fill: none; }
+.tc-stars svg.on { fill: var(--tc-gold); }
+.tc-stars svg.half { fill: url(#tc-half); }
+.tc-score { font-weight: 800; color: var(--tc-navy); }
+.tc-sub { color: var(--tc-text); font-size: 14px; }
+
+.tc-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.tc-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 13px; font-weight: 600;
+  color: var(--tc-navy); background: #f5eedd; border-radius: 999px;
+}
+.tc-pill svg { width: 15px; height: 15px; fill: none; stroke: var(--tc-orange); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tc-skill { background: #fbe9dc; color: #b85a1d; }
+
+.tc-actions { margin-top: auto; padding-top: 6px; }
+.tc-actions a {
+  display: block; text-align: center; padding: 11px 14px; border-radius: 10px; font-weight: 700; text-decoration: none;
+  background: var(--tc-orange); color: #fff; box-shadow: 0 6px 14px rgba(224,123,57,.3);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.tc-actions a:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(224,123,57,.4); }
+
+/* ---------- Loading / empty / error ---------- */
+.tc-skel { height: 260px; border-radius: 16px; background: #efe7d4; animation: tc-pulse 1.3s ease-in-out infinite; }
+.tc-state { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--tc-text); }
+.tc-state h3 { margin: 0 0 6px; color: var(--tc-navy); }
+.tc-state small { display: block; margin-top: 10px; word-break: break-all; }
+.tc-state button { margin-top: 14px; padding: 10px 20px; font: inherit; font-weight: 700; color: #fff; background: var(--tc-orange); border: 0; border-radius: 10px; cursor: pointer; }
+
+.tc-foot { text-align: center; padding: 22px 20px; color: #fff; background: #0f1e2c; }
+
+@media (prefers-reduced-motion: reduce) { .tc-card, .tc-skel { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
+      <span>Home<b>Service</b> OS</span>
+    </a>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="main-nav" aria-label="Main navigation">
+      <a href="/services">Services</a>
+      <a href="/technicians">Technicians</a>
+      <a href="/bookings">Bookings</a>
+      <a href="/customer">My account</a>
+      <a href="/bookings/new?service_id=1">Book a service</a>
+    </nav>
+  </div>
 </div>
 
-<div id="tech-message" class="alert" role="status" hidden></div>
+<!-- shared gradient for half-filled stars -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="tc-half"><stop offset="50%" stop-color="#e8b630"/><stop offset="50%" stop-color="#e8b630" stop-opacity="0"/></linearGradient>
+  </defs>
+</svg>
 
-<div id="tech-list" class="item-list">
-  <p class="muted">Loading technicians…</p>
-</div>
-{% endblock %}
+<header class="tc-banner">
+  <div class="in">
+    <h1>Our technicians</h1>
+    <p>Verified professionals ready to fix, install and repair at your home.</p>
+    <div class="tc-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="tc-search" placeholder="Search by name, area or pincode" aria-label="Search technicians">
+    </div>
+  </div>
+</header>
 
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script src="{{ url_for('static', filename='js/technician_listing.js') }}"></script>
-{% endblock %}
+<main class="tc-page">
+  <div class="tc-toolbar">
+    <div class="tc-chips" id="tc-sort" role="group" aria-label="Sort technicians">
+      <button type="button" class="tc-chip active" data-sort="rating">
+        <svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>Top rated
+      </button>
+      <button type="button" class="tc-chip" data-sort="experience">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/></svg>Most experienced
+      </button>
+    </div>
+    <span class="tc-count" id="tc-count"></span>
+  </div>
+  <div class="tc-grid" id="tc-grid">
+    <div class="tc-skel"></div><div class="tc-skel"></div><div class="tc-skel"></div>
+  </div>
+</main>
+
+<div class="tc-foot">© HomeService OS · Better Services, Happier Homes</div>
+
+<script src="/styles/js/home.js"></script>
+<script>
+(function () {
+  // The page tries these URLs in order and uses the first one that returns a list.
+  var ENDPOINTS = ["/api/technicians", "/api/technicians/public", "/api/technicians/list"];
+
+  var all = [], sortBy = "rating";
+  var grid = document.getElementById("tc-grid");
+  var search = document.getElementById("tc-search");
+  var count = document.getElementById("tc-count");
+  var sortBox = document.getElementById("tc-sort");
+
+  var PIN = '<path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>';
+  var BRIEF = '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>';
+  var TOOL = '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>';
+  var SHIELD = '<path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>';
+  var STAR = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>';
+  function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function first() {                       // first value that is not null/undefined
+    for (var i = 0; i < arguments.length; i++) if (arguments[i] != null && arguments[i] !== "") return arguments[i];
+    return null;
+  }
+
+  // Map whatever the API returns onto the fields this page needs
+  function norm(t) {
+    var skills = first(t.skills, t.skill_categories, t.skill_category, t.skill);
+    if (typeof skills === "string") skills = skills.split(",");
+    if (Array.isArray(skills)) skills = skills.map(function (s) { return typeof s === "object" ? (s.skill_category || s.name) : s; }).filter(Boolean);
+    else skills = [];
+    var rating = first(t.average_rating, t.avg_rating, t.rating);
+    return {
+      id: first(t.technician_id, t.id),
+      name: first(t.name, t.full_name, t.technician_name) || "Technician",
+      area: first(t.service_area, t.area, t.location) || "",
+      years: Number(first(t.years_experience, t.experience_years, t.total_experience, t.experience)) || 0,
+      rating: rating == null ? null : Number(rating),
+      reviews: Number(first(t.review_count, t.reviews_count, t.total_reviews, t.rating_count)) || 0,
+      skills: skills,
+      verified: t.verification_status == null ? true : String(t.verification_status).toLowerCase() === "verified"
+    };
+  }
+
+  function initials(name) {
+    var p = name.trim().split(/\s+/);
+    return ((p[0] || "")[0] || "") + ((p.length > 1 ? p[p.length - 1][0] : "") || "");
+  }
+  function stars(r) {
+    var out = '<span class="tc-stars" aria-hidden="true">';
+    for (var i = 1; i <= 5; i++) {
+      var cls = r >= i - 0.25 ? "on" : (r >= i - 0.75 ? "half" : "");
+      out += '<svg viewBox="0 0 24 24" class="' + cls + '">' + STAR + '</svg>';
+    }
+    return out + "</span>";
+  }
+
+  function card(t) {
+    var rating = t.rating && t.reviews !== 0 ? t.rating : (t.rating && t.rating > 0 ? t.rating : null);
+    var ratingHtml = rating
+      ? stars(rating) + '<span class="tc-score">' + rating.toFixed(1) + '</span>' +
+        (t.reviews ? '<span class="tc-sub">(' + t.reviews + (t.reviews === 1 ? " review" : " reviews") + ')</span>' : "")
+      : stars(0) + '<span class="tc-sub">No ratings yet</span>';
+    return '<article class="tc-card">' +
+      '<div class="tc-head"><span class="tc-avatar">' + esc(initials(t.name).toUpperCase()) + '</span>' +
+        '<div><h3 class="tc-name">' + esc(t.name) + '</h3>' +
+        (t.verified ? '<span class="tc-verified">' + svg(SHIELD) + 'Verified</span>' : '') + '</div></div>' +
+      '<div class="tc-rating">' + ratingHtml + '</div>' +
+      '<div class="tc-meta">' +
+        (t.area ? '<span class="tc-pill">' + svg(PIN) + esc(t.area) + '</span>' : '') +
+        '<span class="tc-pill">' + svg(BRIEF) + t.years + (t.years === 1 ? " yr" : " yrs") + ' experience</span>' +
+        t.skills.slice(0, 3).map(function (s) { return '<span class="tc-pill tc-skill">' + svg(TOOL) + esc(s) + '</span>'; }).join("") +
+      '</div>' +
+      '<div class="tc-actions"><a href="/services">Book a service</a></div>' +
+    '</article>';
+  }
+
+  function render() {
+    var q = search.value.trim().toLowerCase();
+    var list = all.filter(function (t) {
+      return !q || (t.name + " " + t.area + " " + t.skills.join(" ")).toLowerCase().indexOf(q) > -1;
+    });
+    list.sort(function (a, b) {
+      if (sortBy === "experience") return b.years - a.years || (b.rating || 0) - (a.rating || 0);
+      return (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews || b.years - a.years;
+    });
+    count.textContent = list.length + (list.length === 1 ? " technician" : " technicians");
+    if (!list.length) {
+      grid.innerHTML = '<div class="tc-state"><h3>No technicians found</h3><p>Try a different name, area or pincode.</p>' +
+        '<button type="button" id="tc-reset">Show all</button></div>';
+      document.getElementById("tc-reset").onclick = function () { search.value = ""; render(); };
+      return;
+    }
+    grid.innerHTML = list.map(card).join("");
+  }
+
+  sortBox.addEventListener("click", function (e) {
+    var b = e.target.closest(".tc-chip");
+    if (!b) return;
+    sortBy = b.getAttribute("data-sort");
+    Array.prototype.forEach.call(sortBox.children, function (c) { c.classList.toggle("active", c === b); });
+    render();
+  });
+  search.addEventListener("input", render);
+
+  function load(i, tried) {
+    if (i >= ENDPOINTS.length) return Promise.reject({ tried: tried });
+    return fetch(ENDPOINTS[i], { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : (data.technicians || data.data || null);
+        if (!Array.isArray(list)) throw new Error("not a list");
+        return list;
+      })
+      .catch(function () { tried.push(ENDPOINTS[i]); return load(i + 1, tried); });
+  }
+
+  load(0, [])
+    .then(function (list) { all = list.map(norm); render(); })
+    .catch(function (e) {
+      count.textContent = "";
+      grid.innerHTML = '<div class="tc-state"><h3>Could not load technicians</h3>' +
+        '<p>Tried: ' + esc((e.tried || []).join(", ")) + '</p>' +
+        '<button type="button" onclick="location.reload()">Try again</button></div>';
+    });
+})();
+</script>
+</body>
+</html>
