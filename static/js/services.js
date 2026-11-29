@@ -43,7 +43,14 @@
   const getId = (s) => s.service_id;
   const getName = (s) => s.name ?? "Service";
   const getCat = (s) => s.category ?? "";
-  const getPrice = (s) => s.price_range ?? null;
+  // "150-300" -> "₹150 - ₹300" (some rows have the rupee sign, some do not)
+  function formatPrice(p) {
+    let t = String(p ?? "").trim();
+    if (!t) return null;
+    if (!t.includes("₹")) t = t.replace(/\d[\d,]*/g, (m) => "₹" + m);
+    return t.replace(/\s*[-–]\s*/g, " - ");
+  }
+  const getPrice = (s) => formatPrice(s.price_range);
 
   function iconFor(s) {
     const text = " " + (getName(s) + " " + getCat(s)).toLowerCase() + " ";
