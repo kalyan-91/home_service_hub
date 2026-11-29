@@ -49,7 +49,6 @@ def create_app():
     app.secret_key = app.config.get("SECRET_KEY") or "change-this-to-a-long-random-string"
     app.json = CustomJSONProvider(app)
 
-    get_pool()
 
     # ---------------------------------------------------------------
     # Lock every admin API route to the admin role.
