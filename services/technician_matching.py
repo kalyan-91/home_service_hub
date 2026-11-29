@@ -23,6 +23,11 @@ Matching steps:
   5. Price      : if customer_budget is given, compared with the service's
                   price_range. Below the minimum -> no results.
   6. Score      : distance (0.6) + rating (0.4), sorted descending.
+
+Two entry points share the SAME location rule (_location_match), so a
+technician from another city can never slip through:
+  - find_nearby_technicians(...)  : for one service (booking flow)
+  - list_nearby_technicians(...)  : plain "technicians near me" listing
 """
 
 import math
@@ -103,6 +108,30 @@ def _placeholders(items):
     return ",".join(["%s"] * len(items))
 
 
+def _location_match(tech, use_distance, lat, lon, city, pincode, max_km):
+    """The one rule that decides whether a technician is 'nearby'.
+
+    Returns (ok, distance_km_or_None).
+      - customer has coordinates AND technician has coordinates:
+            kept only if within max_km
+      - otherwise: kept only if the city or pincode appears in service_area
+      - anything else (e.g. no way to place the technician): dropped
+    """
+    has_coords = tech.get("latitude") is not None and tech.get("longitude") is not None
+
+    if use_distance and has_coords:
+        dist = haversine_km(lat, lon, float(tech["latitude"]), float(tech["longitude"]))
+        return (dist <= max_km), dist
+
+    if city or pincode:
+        area = (tech.get("service_area") or "").lower()
+        if (city and city in area) or (pincode and pincode in area):
+            return True, None
+        return False, None
+
+    return False, None
+
+
 # --------------------------------------------------------------------------
 # Queries
 # --------------------------------------------------------------------------
@@ -155,6 +184,23 @@ def get_rating_stats(technician_ids):
             for r in rows}
 
 
+def get_skill_summary(technician_ids):
+    """{technician_id: (skills 'AC, Plumbing', max years_experience)}"""
+    if not technician_ids:
+        return {}
+    ids = list(technician_ids)
+    rows = run_query(
+        f"""SELECT technician_id,
+                   GROUP_CONCAT(DISTINCT skill_category ORDER BY skill_category SEPARATOR ', ') AS skills,
+                   MAX(years_experience) AS years_experience
+            FROM technician_skills
+            WHERE technician_id IN ({_placeholders(ids)})
+            GROUP BY technician_id""",
+        tuple(ids), fetch=True
+    )
+    return {r["technician_id"]: (r["skills"], r["years_experience"]) for r in rows}
+
+
 # --------------------------------------------------------------------------
 # Price check
 # --------------------------------------------------------------------------
@@ -176,7 +222,7 @@ def check_budget(price_low, price_high, customer_budget):
 
 
 # --------------------------------------------------------------------------
-# Main matching
+# Main matching (for one service)
 # --------------------------------------------------------------------------
 def find_nearby_technicians(service_id,
                             customer_lat=None, customer_lon=None,
@@ -215,10 +261,12 @@ def find_nearby_technicians(service_id,
         return []
 
     technicians = run_query(
-        f"""SELECT technician_id, service_area, latitude, longitude, verification_status
-            FROM technicians
-            WHERE technician_id IN ({_placeholders(eligible_ids)})
-              AND verification_status='Verified'""",
+        f"""SELECT t.technician_id, u.name, t.service_area, t.latitude, t.longitude,
+                   t.verification_status
+            FROM technicians t
+            JOIN users u ON u.user_id = t.technician_id
+            WHERE t.technician_id IN ({_placeholders(eligible_ids)})
+              AND t.verification_status='Verified'""",
         tuple(eligible_ids), fetch=True
     )
 
@@ -228,22 +276,10 @@ def find_nearby_technicians(service_id,
 
     results = []
     for tech in technicians:
-        distance_km = None
-        has_coords = tech.get("latitude") is not None and tech.get("longitude") is not None
-
-        if use_distance and has_coords:
-            distance_km = haversine_km(customer_lat, customer_lon,
-                                       float(tech["latitude"]), float(tech["longitude"]))
-            if distance_km > max_distance_km:
-                continue
-        elif city or pincode:
-            area = (tech.get("service_area") or "").lower()
-            if not ((city and city in area) or (pincode and pincode in area)):
-                continue
-        else:
-            # Coordinates only were given, but this technician has none -> can't place them.
+        ok, distance_km = _location_match(
+            tech, use_distance, customer_lat, customer_lon, city, pincode, max_distance_km)
+        if not ok:
             continue
-
         tech["distance_km"] = round(distance_km, 2) if distance_km is not None else None
         results.append(tech)
 
@@ -252,12 +288,14 @@ def find_nearby_technicians(service_id,
 
     # --- Ratings ----------------------------------------------------------
     stats = get_rating_stats([r["technician_id"] for r in results])
+    skill_info = get_skill_summary([r["technician_id"] for r in results])
 
     # --- Scoring ----------------------------------------------------------
     for r in results:
         avg, count = stats.get(r["technician_id"], (None, 0))
         r["average_rating"] = round(avg, 2) if avg is not None else None
         r["review_count"] = count
+        r["skills"], r["years_experience"] = skill_info.get(r["technician_id"], (None, None))
 
         if r["distance_km"] is not None:
             # Absolute scale: 0 km -> 1.0, max_distance_km -> 0.0
@@ -277,4 +315,68 @@ def find_nearby_technicians(service_id,
         r["budget_status"] = budget_status
 
     results.sort(key=lambda r: r["match_score"], reverse=True)
+    return results[:limit]
+
+
+# --------------------------------------------------------------------------
+# "Technicians near me" listing (no specific service needed)
+# --------------------------------------------------------------------------
+def list_nearby_technicians(customer_lat=None, customer_lon=None,
+                            customer_city=None, customer_pincode=None,
+                            skill=None, max_distance_km=15, limit=50):
+    """Verified, active technicians that serve the customer's area, nearest first.
+
+    Uses the same location rule as find_nearby_technicians, so technicians
+    from other cities are never returned. Raises ValueError if no location
+    input is given (so the page can't accidentally list everyone).
+    """
+    use_distance = customer_lat is not None and customer_lon is not None
+    if not (use_distance or customer_city or customer_pincode):
+        raise ValueError("Provide customer lat/long, or a city, or a pincode.")
+
+    city = customer_city.strip().lower() if customer_city else None
+    pincode = customer_pincode.strip() if customer_pincode else None
+
+    technicians = run_query(
+        """SELECT t.technician_id, u.name, t.service_area, t.latitude, t.longitude
+           FROM technicians t
+           JOIN users u ON u.user_id = t.technician_id
+           WHERE t.verification_status = 'Verified'
+             AND u.status = 'active'""",
+        fetch=True
+    ) or []
+
+    if skill:
+        skilled = get_skilled_technician_ids(skill)
+        technicians = [t for t in technicians if t["technician_id"] in skilled]
+
+    results = []
+    for tech in technicians:
+        ok, distance_km = _location_match(
+            tech, use_distance, customer_lat, customer_lon, city, pincode, max_distance_km)
+        if not ok:
+            continue
+        results.append({
+            "technician_id": tech["technician_id"],
+            "name": tech["name"],
+            "service_area": tech["service_area"],
+            "distance_km": round(distance_km, 1) if distance_km is not None else None,
+        })
+
+    if not results:
+        return []
+
+    ids = [r["technician_id"] for r in results]
+    ratings = get_rating_stats(ids)
+    skills = get_skill_summary(ids)
+    for r in results:
+        avg, count = ratings.get(r["technician_id"], (None, 0))
+        r["average_rating"] = round(avg, 2) if avg is not None else None
+        r["review_count"] = count
+        s, years = skills.get(r["technician_id"], (None, None))
+        r["skills"] = s
+        r["years_experience"] = years
+
+    results.sort(key=lambda r: (r["distance_km"] if r["distance_km"] is not None else 9999,
+                                -(r["average_rating"] or 0)))
     return results[:limit]
