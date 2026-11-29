@@ -15,7 +15,7 @@ def get_pool():
     if _pool is None:
         _pool = mysql.connector.pooling.MySQLConnectionPool(
             pool_name="hsh_pool",
-            pool_size=5,
+            pool_size=2,
             host=Config.DB_HOST,
             port=Config.DB_PORT,
             user=Config.DB_USER,
