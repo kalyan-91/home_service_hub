@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Track booking — HomeService OS{% endblock %}
+
+{% block head %}
+<style>
+[hidden] { display: none !important; }
+.tk { --navy: #14283a; --blue: #0f4c81; --orange: #e07b39; --gold: #e8b630; --green: #2f8f5b; --red: #b42318; --muted: #5b6470; --line: #eadfc6;
+      max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; color: var(--navy); font-family: "Inter", system-ui, sans-serif; }
+.tk-back { display: inline-block; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: var(--muted); text-decoration: none; }
+.tk-back:hover { color: var(--navy); }
+.tk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .tk-grid { grid-template-columns: 1fr; } }
+
+.tk-card { padding: 26px; background: #fffdf8; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 28px rgba(20, 40, 58, .08); }
+.tk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.tk-eyebrow { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); }
+.tk-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.tk-head p { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
+.tk-pill { flex: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #7a5200; background: #fbf0cf; }
+.tk-pill.done { color: #1f6b43; background: #e3f5ea; }
+.tk-pill.bad { color: #a12a1b; background: #fde8e4; }
+
+.tk-banner { margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #a12a1b; background: #fde8e4; border: 1px solid #f5c2b9; }
+
+/* timeline */
+.tk-steps { list-style: none; margin: 0; padding: 0; }
+.tk-step { position: relative; display: flex; gap: 16px; padding-bottom: 22px; }
+.tk-step:last-child { padding-bottom: 0; }
+.tk-step::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: #e6dcc4; }
+.tk-step:last-child::before { display: none; }
+.tk-step.done::before { background: var(--orange); }
+.tk-dot { flex: none; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 2px solid #d9cdb0; }
+.tk-dot svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tk-step.done .tk-dot { background: var(--orange); border-color: var(--orange); }
+.tk-step.now .tk-dot { box-shadow: 0 0 0 6px rgba(224, 123, 57, .22); animation: tkPulse 1.8s ease-in-out infinite; }
+@keyframes tkPulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(224, 123, 57, .22); } 50% { box-shadow: 0 0 0 9px rgba(224, 123, 57, .08); } }
+.tk-step .tk-txt { flex: 1; min-width: 0; padding-top: 3px; }
+.tk-step strong { display: block; font-size: 15.5px; color: #8a95a3; }
+.tk-step.done strong, .tk-step.now strong { color: var(--navy); }
+.tk-step small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.tk-step time { flex: none; padding-top: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tk-step.now .tk-dot { animation: none; } }
+
+/* actions */
+.tk-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.tk-btn { padding: 12px 18px; font: inherit; font-size: 15px; font-weight: 700; border: 1.5px solid transparent; border-radius: 12px; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+.tk-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.tk-btn:disabled { opacity: .6; cursor: wait; }
+.tk-btn.primary { color: #fff; background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); box-shadow: 0 8px 18px rgba(224, 123, 57, .35); }
+.tk-btn.danger { color: var(--red); background: #fff; border-color: #f0b8b1; }
+.tk-btn.danger:hover:not(:disabled) { background: #fde8e4; }
+.tk-err { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--red); }
+
+/* chat */
+.tk-chat { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.tk-chat-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); background: #faf4e4; }
+.tk-avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 800; color: #fff; background: linear-gradient(135deg, #0f4c81, #14283a); }
+.tk-chat-head strong { display: block; font-size: 15.5px; }
+.tk-chat-head small { color: var(--muted); font-size: 12.5px; }
+.tk-msgs { height: 360px; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; background: #fffdf8; }
+.tk-empty { margin: auto; text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.tk-bubble { max-width: 78%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.4; word-wrap: break-word; overflow-wrap: anywhere; }
+.tk-bubble time { display: block; margin-top: 4px; font-size: 11px; opacity: .7; }
+.tk-bubble.them { align-self: flex-start; color: var(--navy); background: #f1e8d3; border-bottom-left-radius: 4px; }
+.tk-bubble.me { align-self: flex-end; color: #fff; background: linear-gradient(135deg, #f2a45e, #e07b39); border-bottom-right-radius: 4px; }
+.tk-form { display: flex; gap: 10px; padding: 14px 16px; border-top: 1px solid var(--line); background: #faf4e4; }
+.tk-form input { flex: 1; min-width: 0; padding: 12px 14px; font: inherit; font-size: 15px; color: var(--navy); background: #fff; border: 1.5px solid #dccfb3; border-radius: 12px; outline: none; }
+.tk-form input:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(224, 123, 57, .18); }
+.tk-form button { padding: 0 20px; font: inherit; font-weight: 700; color: #fff; background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
+.tk-form button:disabled { opacity: .55; cursor: not-allowed; }
+.tk-closed { padding: 14px 16px; text-align: center; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); background: #faf4e4; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="tk">
+  <a class="tk-back" id="tk-back" href="/bookings">&lsaquo; Back</a>
+
+  <div class="tk-grid">
+    <section class="tk-card" aria-label="Booking progress">
+      <header class="tk-head">
+        <div>
+          <span class="tk-eyebrow">Live status</span>
+          <h1 id="tk-title">Booking</h1>
+          <p id="tk-sub">Loading…</p>
+        </div>
+        <span class="tk-pill" id="tk-pill">…</span>
+      </header>
+
+      <div class="tk-banner" id="tk-cancelled" hidden>This booking was cancelled.</div>
+
+      <ol class="tk-steps" id="tk-steps"></ol>
+
+      <div class="tk-actions" id="tk-actions"></div>
+      <div class="tk-err" id="tk-err" role="alert" hidden></div>
+    </section>
+
+    <section class="tk-card tk-chat" aria-label="Chat">
+      <div class="tk-chat-head">
+        <span class="tk-avatar" id="tk-avatar">?</span>
+        <div><strong id="tk-who">Chat</strong><small id="tk-who-sub">Messages about this booking</small></div>
+      </div>
+      <div class="tk-msgs" id="tk-msgs" aria-live="polite">
+        <p class="tk-empty" id="tk-empty">No messages yet.<br>Say hello to get started.</p>
+      </div>
+      <form class="tk-form" id="tk-form" autocomplete="off">
+        <input id="tk-input" type="text" maxlength="1000" placeholder="Type a message…" aria-label="Message">
+        <button type="submit" id="tk-send">Send</button>
+      </form>
+      <div class="tk-closed" id="tk-closed" hidden></div>
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const BOOKING_ID = {{ booking_id|tojson }};
+</script>
+{% raw %}
+<script>
+(function () {
+  var API = "/api/booking-live/" + BOOKING_ID;
+  var $ = function (id) { return document.getElementById(id); };
+  var lastId = 0, canSend = false;
+
+  var DESC = {
+    "Requested": "Booking placed",
+    "Confirmed": "Technician accepted the job",
+    "On the way": "Technician is heading to you",
+    "In progress": "Work has started",
+    "Completed": "Job finished"
+  };
+  var CHECK = '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function when(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  }
+  function clock(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function fail(el, msg) { el.textContent = msg; el.hidden = !msg; }
+
+  // ---------------------------------------------------------- status
+  function renderStatus(d) {
+    var b = d.booking || {};
+    $("tk-title").textContent = "Booking #" + (b.booking_id || BOOKING_ID);
+
+    var bits = [];
+    if (b.service_name) bits.push(b.service_name);
+    var date = b.scheduled_date || b.booking_date;
+    if (date) bits.push(new Date(date).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }));
+    if (b.scheduled_time || b.booking_time) bits.push(String(b.scheduled_time || b.booking_time).slice(0, 5));
+    $("tk-sub").textContent = bits.join(" · ") || "Follow your booking step by step.";
+
+    var pill = $("tk-pill");
+    pill.textContent = d.cancelled ? "Cancelled" : d.current;
+    pill.className = "tk-pill" + (d.cancelled ? " bad" : (d.current === "Completed" ? " done" : ""));
+
+    $("tk-cancelled").hidden = !d.cancelled;
+    if (d.cancelled && d.cancelled_at) $("tk-cancelled").textContent = "This booking was cancelled on " + when(d.cancelled_at) + ".";
+
+    $("tk-steps").innerHTML = d.steps.map(function (s) {
+      var cls = "tk-step" + (s.reached ? " done" : "") + (s.current ? " now" : "");
+      return '<li class="' + cls + '"><span class="tk-dot">' + (s.reached ? CHECK : "") + '</span>' +
+        '<div class="tk-txt"><strong>' + esc(s.name) + '</strong><small>' + esc(DESC[s.name] || "") + '</small></div>' +
+        '<time>' + esc(s.reached ? when(s.at) : "") + '</time></li>';
+    }).join("");
+
+    // who is on the other side of the chat
+    var cp = d.counterpart;
+    $("tk-who").textContent = cp && cp.name ? cp.name : (d.role === "admin" ? "Booking chat (read only)" : "Chat");
+    $("tk-who-sub").textContent = cp ? cp.label : "Messages about this booking";
+    $("tk-avatar").textContent = cp && cp.name ? cp.name.charAt(0).toUpperCase() : "?";
+
+    $("tk-back").href = { customer: "/bookings", technician: "/technician/dashboard", admin: "/admin/dashboard" }[d.role] || "/";
+
+    // action buttons
+    var box = $("tk-actions");
+    box.innerHTML = "";
+    d.actions.forEach(function (a) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tk-btn " + a.kind;
+      btn.textContent = a.label;
+      btn.addEventListener("click", function () { changeStatus(a, btn); });
+      box.appendChild(btn);
+    });
+
+    // chat availability
+    canSend = !!d.chat.can_send;
+    $("tk-form").hidden = !canSend;
+    $("tk-closed").hidden = canSend;
+    $("tk-closed").textContent = d.cancelled ? "This booking was cancelled, so the chat is closed."
+      : (d.role === "admin" ? "You are viewing this chat as an admin." : "");
+  }
+
+  function loadStatus() {
+    return fetch(API, { credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname); return null; }
+        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+      })
+      .then(function (res) {
+        if (!res) return;
+        if (!res.ok) { $("tk-sub").textContent = res.j.error || "Could not load this booking."; return; }
+        renderStatus(res.j);
+      })
+      .catch(function () {});
+  }
+
+  function changeStatus(action, btn) {
+    if (action.status === "Cancelled" && !confirm("Cancel this booking?")) return;
+    fail($("tk-err"), "");
+    btn.disabled = true;
+    fetch(API + "/status", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: action.status })
+    })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || "Could not update the booking.");
+        return loadStatus();
+      })
+      .catch(function (e) { fail($("tk-err"), e.message); btn.disabled = false; });
+  }
+
+  // ---------------------------------------------------------- chat
+  function addMessages(list) {
+    if (!list.length) return;
+    var box = $("tk-msgs");
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    var empty = $("tk-empty");
+    if (empty) empty.remove();
+    list.forEach(function (m) {
+      var div = document.createElement("div");
+      div.className = "tk-bubble " + (m.mine ? "me" : "them");
+      div.innerHTML = esc(m.body) + "<time>" + esc(clock(m.created_at)) + "</time>";
+      box.appendChild(div);
+      lastId = Math.max(lastId, m.message_id);
+    });
+    if (nearBottom || list.some(function (m) { return m.mine; })) box.scrollTop = box.scrollHeight;
+  }
+
+  function loadMessages() {
+    return fetch(API + "/messages?after=" + lastId, { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) addMessages(j.messages); })
+      .catch(function () {});
+  }
+
+  $("tk-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = $("tk-input"), text = input.value.trim();
+    if (!text || !canSend) return;
+    $("tk-send").disabled = true;
+    fetch(API + "/messages", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: text })
+    })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || "Could not send the message.");
+        input.value = "";
+        return loadMessages();
+      })
+      .catch(function (err) { fail($("tk-err"), err.message); })
+      .then(function () { $("tk-send").disabled = false; input.focus(); });
+  });
+
+  // ---------------------------------------------------------- start + refresh
+  loadStatus();
+  loadMessages();
+  setInterval(function () { if (!document.hidden) loadMessages(); }, 4000);
+  setInterval(function () { if (!document.hidden) loadStatus(); }, 10000);
+})();
+</script>
+{% endraw %}
+{% endblock %}
