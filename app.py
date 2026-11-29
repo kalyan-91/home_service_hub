@@ -6,6 +6,7 @@ from flask.json.provider import DefaultJSONProvider
 from config import Config
 from database.connection import get_pool
 
+from routes.booking_live import booking_live_bp
 from routes.auth import auth_bp
 from routes.customer import customer_bp
 from routes.technician import technician_bp
@@ -74,6 +75,7 @@ def create_app():
     app.register_blueprint(maintenance_bp)
     app.register_blueprint(reviews_bp)
     app.register_blueprint(move_customer_bp)
+    app.register_blueprint(booking_live_bp)
 
     # Makes {{ current_user_id }} available in every template, so pages can set
     # window.CURRENT_USER_ID = {{ current_user_id | tojson }};
@@ -198,6 +200,16 @@ def create_app():
     @app.route("/register")
     def register_page():
         return render_template("auth/auth.html")
+
+    @app.route("/bookings/<int:booking_id>/track")
+    def booking_track_page(booking_id):
+        if "user_id" not in session:
+            return redirect(f"/login?next=/bookings/{booking_id}/track")
+        return render_template("booking/track.html", booking_id=booking_id)
+
+    @app.route("/bookings/suggest")
+    def booking_suggest_page():
+        return render_template("booking/suggest.html")
 
     # ---------------------------------------------------------------
     # Serve CSS from styles/css (Flask's default static folder only
