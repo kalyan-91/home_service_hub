@@ -211,6 +211,13 @@ def create_app():
     def booking_suggest_page():
         return render_template("booking/suggest.html")
 
+
+    @admin_services_bp.route("/admin/services")
+    def services_page():
+        if session.get("role") != "admin":
+            return redirect("/admin/login")  # TODO: use your real admin login URL
+        return render_template("admin/admin_services.html")
+
     # ---------------------------------------------------------------
     # Serve CSS from styles/css (Flask's default static folder only
     # covers the top-level "static" directory, so this extra route
