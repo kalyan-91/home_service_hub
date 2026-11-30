@@ -19,6 +19,7 @@ from routes.move_customer import move_customer_bp
 from routes.payments import payments_bp
 from routes.reviews import reviews_bp
 from services.maintenance import maintenance_bp
+from routes.admin_services import admin_services_bp
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -212,12 +213,6 @@ def create_app():
         return render_template("booking/suggest.html")
 
 
-    @admin_services_bp.route("/admin/services")
-    def services_page():
-        if session.get("role") != "admin":
-            return redirect("/admin/login")  # TODO: use your real admin login URL
-        return render_template("admin/admin_services.html")
-
     # ---------------------------------------------------------------
     # Serve CSS from styles/css (Flask's default static folder only
     # covers the top-level "static" directory, so this extra route
@@ -233,7 +228,7 @@ def create_app():
     @app.route("/styles/js/<path:filename>")
     def styles_js(filename):
         return send_from_directory("styles/js", filename)
-
+    app.register_blueprint(admin_services_bp)
     return app
 
 
