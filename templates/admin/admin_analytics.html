@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeService OS — Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14263a;--navy2:#1d3b5a;--orange:#f26b1d;--bg:#f5f1ec;--ink:#1f2933;--mute:#6b7785;--line:#e6ddd3}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.top{background:var(--navy);color:#fff;padding:16px 0}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top b{font-size:18px}.top b span{color:var(--orange)}
+.top a{color:#cbd6e2;text-decoration:none;font-weight:500}
+.banner{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:26px 0 56px}
+.banner h1{font-size:24px;margin-bottom:4px}.banner p{color:#b9c8d8}
+main{margin-top:-36px;padding-bottom:40px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat,.panel{background:#fff;border-radius:14px;box-shadow:0 4px 14px #0001}
+.stat{padding:16px 18px;border-left:4px solid var(--orange)}
+.stat .n{font-size:24px;font-weight:700}.stat .l{color:var(--mute);font-size:12px;margin-top:2px}
+.panel{padding:18px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+h2{font-size:16px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer;border-radius:8px}
+.tabs button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.two .panel{margin:0 0 18px}
+.line{display:grid;grid-template-columns:minmax(110px,38%) 1fr auto;gap:10px;align-items:center;margin-bottom:10px}
+.track{background:#f3ede6;border-radius:6px;height:14px;overflow:hidden}
+.fill{background:var(--orange);height:100%;border-radius:6px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{text-align:left;font-size:12px;text-transform:uppercase;color:var(--mute);padding:10px;border-bottom:2px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line)}
+.empty{color:var(--mute);padding:14px 0}
+.err{background:#fdecea;color:#b3261e;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><b>Home<span>Service</span> OS</b><a href="/admin/dashboard">← Back to Admin</a></div></div>
+<div class="banner"><div class="wrap"><h1>Analytics Dashboard</h1><p>Business insights at a glance.</p></div></div>
+
+<main><div class="wrap">
+  <div class="err" id="err" hidden></div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="t-bookings">–</div><div class="l">Total bookings</div></div>
+    <div class="stat"><div class="n" id="t-completed">–</div><div class="l">Completed bookings</div></div>
+    <div class="stat"><div class="n" id="t-revenue">–</div><div class="l">Revenue (completed jobs)</div></div>
+    <div class="stat"><div class="n" id="t-commission">–</div><div class="l" id="l-commission">Commission</div></div>
+  </div>
+
+  <section class="panel">
+    <div class="head"><h2>Bookings over time</h2>
+      <div class="tabs" id="tabs">
+        <button data-p="day" class="on">Day</button>
+        <button data-p="week">Week</button>
+        <button data-p="month">Month</button>
+      </div>
+    </div>
+    <div id="trend" class="empty">Loading…</div>
+  </section>
+
+  <div class="two">
+    <section class="panel"><div class="head"><h2>Top services</h2></div><div id="services"></div></section>
+    <section class="panel"><div class="head"><h2>Top categories</h2></div><div id="categories"></div></section>
+  </div>
+
+  <section class="panel">
+    <div class="head"><h2>Revenue and commission by month</h2></div>
+    <div class="tw" id="money"></div>
+  </section>
+
+  <section class="panel">
+    <div class="head"><h2>Technician performance and ratings</h2></div>
+    <div class="tw" id="techs"></div>
+  </section>
+</div></main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const none = '<div class="empty">No data yet.</div>';
+let data = null;
+
+function bars(rows, label) {
+  if (!rows.length) return none;
+  const max = Math.max(...rows.map(r => r.bookings), 1);
+  return rows.map(r => `<div class="line"><span>${esc(r[label])}</span>
+    <div class="track"><div class="fill" style="width:${r.bookings / max * 100}%"></div></div>
+    <b>${r.bookings}</b></div>`).join('');
+}
+
+function table(heads, rows) {
+  if (!rows.length) return none;
+  return `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function showTrend(period) {
+  $('#trend').className = '';
+  $('#trend').innerHTML = bars(data[period], 'label');
+}
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !data) return;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  showTrend(b.dataset.p);
+});
+
+async function load() {
+  try {
+    const res = await fetch('/admin/api/analytics');
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || res.status);
+    data = body;
+  } catch (e) {
+    $('#err').textContent = 'Could not load analytics: ' + e.message;
+    $('#err').hidden = false;
+    $('#trend').textContent = '';
+    return;
+  }
+  const t = data.totals, pct = data.commission_pct;
+  $('#t-bookings').textContent = t.bookings;
+  $('#t-completed').textContent = t.completed;
+  $('#t-revenue').textContent = money(t.revenue);
+  $('#t-commission').textContent = money(t.commission);
+  $('#l-commission').textContent = `Commission (${pct}%)`;
+  showTrend('day');
+  $('#services').innerHTML = bars(data.services, 'name');
+  $('#categories').innerHTML = bars(data.categories, 'name');
+  $('#money').innerHTML = table(
+    ['Month', 'Completed jobs', 'Revenue', 'Commission', 'Technician earnings'],
+    data.month.slice().reverse().map(m => [esc(m.label), m.completed, money(m.revenue),
+      money(m.revenue * pct / 100), money(m.revenue - m.revenue * pct / 100)]));
+  $('#techs').innerHTML = table(
+    ['Technician', 'Bookings', 'Completed', 'Cancelled', 'Revenue', 'Rating'],
+    data.technicians.map(x => [esc(x.name), x.bookings, x.completed, x.cancelled, money(x.revenue),
+      x.rating === null ? 'No reviews' : `★ ${x.rating} (${x.reviews})`]));
+}
+load();
+</script>
+</body>
+</html>
