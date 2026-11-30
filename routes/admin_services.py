@@ -80,7 +80,7 @@ def params(v):
 def services_page():
     if session.get("role") != "admin":
         return redirect("/admin/login")  # TODO: use your real admin login URL
-    return render_template("admin/services.html")
+    return render_template("admin/admin_services.html")
 
 
 # ---- JSON API ---------------------------------------------------------------
