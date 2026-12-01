@@ -5,10 +5,19 @@
 {% block content %}
 
 <header class="hero">
-  <div class="wrap">
+     <div class="wrap">
     <div>
-      <h1>Better services.<br>Happier homes.</h1>
+      <h1>Better services.<br><span class="hp-grad">Happier homes.</span></h1>
       <p>Book trusted home technicians, track every job, and pay in one place.</p>
+      <form class="hp-search" action="/services" method="get" role="search">
+        <input type="search" name="q" placeholder="What needs fixing? e.g. fan, tap, AC" aria-label="Search services">
+        <button type="submit">Search</button>
+      </form>
+      <div class="hp-chips">
+        <a href="/services?category=Electrical%20%26%20Power">⚡ Electrical</a>
+        <a href="/services?category=Plumbing%20%26%20Water">💧 Plumbing</a>
+        <a href="/services?category=Appliance%20Repair">❄️ AC &amp; Appliances</a>
+      </div>
       <div class="cta">
         <a class="btn primary" href="/bookings/new?service_id=1">Book a service</a>
         <a class="btn ghost" href="/services">Browse services</a>
@@ -102,6 +111,16 @@
   </div>
 </main>
 
+
+<section class="hp-stats">
+  <div class="wrap">
+    <div class="hp-stat"><b data-count="500" data-suffix="+">0</b><span>Verified technicians</span></div>
+    <div class="hp-stat"><b data-count="10000" data-suffix="+">0</b><span>Jobs completed</span></div>
+    <div class="hp-stat"><b data-count="25" data-suffix="+">0</b><span>Services offered</span></div>
+    <div class="hp-stat"><b data-count="4" data-suffix=".8★">0</b><span>Average rating</span></div>
+  </div>
+</section>
+
 <!-- How it works -->
 <section class="home-sec band" id="how">
   <div class="wrap">
@@ -164,6 +183,36 @@
   </div>
 </section>
 
+<section class="home-sec band" id="reviews">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Happy customers</span>
+      <h2>What people say</h2>
+      <p>Real homes, real jobs, done right.</p>
+    </div>
+    <div class="hp-quotes">
+      <div class="hp-quote reveal"><div class="hp-stars">★★★★★</div><p>The technician arrived on time and fixed my fan in under an hour.</p><div class="hp-who"><i>A</i><div>Anita R.<small>Fan repair</small></div></div></div>
+      <div class="hp-quote reveal"><div class="hp-stars">★★★★★</div><p>Booking was simple and I could track the job from my phone.</p><div class="hp-who"><i>K</i><div>Kiran S.<small>Plumbing</small></div></div></div>
+      <div class="hp-quote reveal"><div class="hp-stars">★★★★★</div><p>Fair price, clean work, and no surprises on payment.</p><div class="hp-who"><i>M</i><div>Meena P.<small>AC service</small></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="home-sec" id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Questions</span>
+      <h2>Frequently asked</h2>
+    </div>
+    <div class="hp-faq">
+      <details><summary>How do I book a service?</summary><p>Choose a service, pick a time slot, and confirm. A matched technician is assigned to your job.</p></details>
+      <details><summary>Are the technicians verified?</summary><p>Yes. Each technician is matched to the skill your job needs.</p></details>
+      <details><summary>How do I pay?</summary><p>You can view and pay for each completed job from your account.</p></details>
+      <details><summary>Can I track my booking?</summary><p>Yes. Open Bookings to see the status from request to completion.</p></details>
+    </div>
+  </div>
+</section>
+
 <!-- Call to action -->
 <section class="home-cta">
   <div class="wrap">
@@ -176,6 +225,7 @@
   </div>
 </section>
 
+<a class="hp-fab" href="/bookings/new?service_id=1">Book now</a>
 <div hidden>
   <span id="status-dot" data-state="checking"></span>
   <span id="status-text"></span>
@@ -467,6 +517,28 @@
         build(items.length ? items : FALLBACK);
       })
       .catch(function () { build(FALLBACK); });
+  })();
+</script>
+<script>
+  // Count-up numbers in the stats band
+  (function () {
+    var els = document.querySelectorAll('[data-count]');
+    if (!els.length) return;
+    function fmt(el, v) { el.textContent = Math.round(v).toLocaleString('en-IN') + (el.dataset.suffix || ''); }
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { fmt(e, +e.dataset.count); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target, to = +el.dataset.count, t0 = performance.now();
+        (function tick(now) {
+          var p = Math.min((now - t0) / 1400, 1);
+          fmt(el, to * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(tick);
+        })(t0);
+        io.unobserve(el);
+      });
+    }, { threshold: 0.4 });
+    els.forEach(function (e) { io.observe(e); });
   })();
 </script>
 {% endblock %}
