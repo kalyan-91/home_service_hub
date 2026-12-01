@@ -569,3 +569,69 @@ body:has(.sd-page) {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
           mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
 }
+
+/* =====================================================================
+   Detail page: interactive extras (CSS only)
+   ===================================================================== */
+
+/* entrance animations */
+@keyframes fx-pop {
+  from { opacity: 0; transform: translateY(22px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+.sd-card { animation: fx-pop .6s cubic-bezier(.2, .7, .2, 1) both; }
+
+/* floating icon */
+@keyframes fx-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-8px) rotate(3deg); }
+}
+.sd-hero__icon { animation: fx-float 4.5s ease-in-out infinite; }
+
+/* info tiles: appear one after another, lift on hover */
+.sd-facts > div {
+  animation: fx-pop .6s cubic-bezier(.2, .7, .2, 1) both;
+  transition: transform .25s ease, background .25s ease, box-shadow .25s ease;
+}
+.sd-facts > div:nth-child(1) { animation-delay: .12s; }
+.sd-facts > div:nth-child(2) { animation-delay: .22s; }
+.sd-facts > div:nth-child(3) { animation-delay: .32s; }
+.sd-facts > div:hover {
+  transform: translateY(-5px);
+  background: rgba(255, 255, 255, .22);
+  box-shadow: 0 18px 28px -16px rgba(0, 0, 0, .5);
+}
+
+/* buttons: lift on hover + shine sweep on "Book" */
+.sd-actions .sp-btn { position: relative; overflow: hidden; }
+.sd-actions .sp-btn--book:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 30px -12px rgba(0, 0, 0, .6);
+}
+.sd-actions .sp-btn--more:hover { transform: translateY(-3px); }
+.sd-actions .sp-btn--book::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 160, 60, .45), transparent);
+  transform: skewX(-20deg);
+  animation: fx-sweep 3.2s ease-in-out infinite;
+}
+@keyframes fx-sweep {
+  0%, 55% { left: -80%; }
+  100%    { left: 160%; }
+}
+
+/* "More in ..." cards slide in one after another */
+.sd-related__row .sp-card { animation: fx-pop .55s cubic-bezier(.2, .7, .2, 1) both; }
+.sd-related__row .sp-card:nth-child(2) { animation-delay: .08s; }
+.sd-related__row .sp-card:nth-child(3) { animation-delay: .16s; }
+.sd-related__row .sp-card:nth-child(n+4) { animation-delay: .24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-card, .sd-facts > div, .sd-hero__icon,
+  .sd-related__row .sp-card, .sd-actions .sp-btn--book::after { animation: none; }
+}
