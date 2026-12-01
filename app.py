@@ -22,6 +22,7 @@ from services.maintenance import maintenance_bp
 from routes.admin_services import admin_services_bp
 from routes.admin_analytics import admin_analytics_bp
 from routes.admin_assignments import admin_assignments_bp
+from routes.admin_complaints import admin_complaints_bp
 
 
 class CustomJSONProvider(DefaultJSONProvider):
