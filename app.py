@@ -232,6 +232,7 @@ def create_app():
         return send_from_directory("styles/js", filename)
     app.register_blueprint(admin_services_bp)
     app.register_blueprint(admin_analytics_bp)
+    app.register_blueprint(admin_assignments_bp)
     return app
 
 
