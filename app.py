@@ -1,6 +1,7 @@
 from datetime import timedelta
 from functools import wraps
 from routes.customer_search import customer_search_bp
+from routes.price_estimator import price_estimator_bp
 
 from flask import Flask, jsonify, render_template, send_from_directory, session, redirect, request
 from flask.json.provider import DefaultJSONProvider
@@ -240,6 +241,7 @@ def create_app():
     app.register_blueprint(admin_complaints_bp)
     app.register_blueprint(admin_offers_bp)
     app.register_blueprint(customer_search_bp)
+    app.register_blueprint(price_estimator_bp)
     return app
 
 
