@@ -1,3 +1,4 @@
+from routes.customer_changes import customer_changes_bp
 from routes.customer_search import customer_search_bp
 from routes.price_estimator import price_estimator_bp
 from datetime import timedelta
@@ -242,6 +243,7 @@ def create_app():
     app.register_blueprint(admin_offers_bp)
     app.register_blueprint(customer_search_bp)
     app.register_blueprint(price_estimator_bp)
+    app.register_blueprint(customer_changes_bp)
     return app
 
 
