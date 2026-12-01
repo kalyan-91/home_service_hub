@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeService OS — Technician Assignment</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14263a;--navy2:#1d3b5a;--orange:#f26b1d;--bg:#f5f1ec;--ink:#1f2933;--mute:#6b7785;--line:#e6ddd3}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.top{background:var(--navy);color:#fff;padding:16px 0}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top b{font-size:18px}.top b span{color:var(--orange)}
+.top a{color:#cbd6e2;text-decoration:none;font-weight:500}
+.banner{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:26px 0}
+.banner h1{font-size:24px;margin-bottom:4px}.banner p{color:#b9c8d8}
+main{padding:18px 0 40px}
+button,select{font:inherit;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#fff}
+button{font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.danger{background:#fdecea;color:#b3261e}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 14px #0001;padding:18px;margin-top:14px}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h2{font-size:16px}.mute{color:var(--mute);margin-top:3px}
+.pill{background:#fff1e6;color:#c9500f;border-radius:99px;padding:4px 11px;font-weight:600;font-size:12px;height:max-content}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+select{max-width:100%}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px;margin-top:8px}
+th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mute);text-transform:uppercase}
+.msg{border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#e7f6ee;color:#146c40}
+.msg.bad{background:#fdecea;color:#b3261e}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><b>Home<span>Service</span> OS</b><a href="/admin/dashboard">← Back to Admin</a></div></div>
+<div class="banner"><div class="wrap"><h1>Technician Assignment</h1><p>Open bookings, ranked by skill, availability, distance and rating.</p></div></div>
+<main><div class="wrap">
+  <div class="msg" id="msg" hidden></div>
+  <button class="primary" id="all">Auto-assign all unassigned</button>
+  <div id="list"><div class="card">Loading…</div></div>
+</div></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API = '/admin/api/assignments';
+
+function say(text, bad) {
+  const m = $('#msg');
+  m.textContent = text; m.className = 'msg' + (bad ? ' bad' : ''); m.hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function card(b) {
+  const options = b.candidates.map(c =>
+    `<option value="${c.id}">${esc(c.name)} (score ${c.score}${c.problems.length ? ', has warnings' : ''})</option>`).join('');
+  const rows = b.candidates.map(c => `<tr><td>${esc(c.name)}</td><td>${c.score}</td>
+    <td>${c.km === null ? 'Unknown' : c.km + ' km'}</td><td>${c.rating === null ? 'No reviews' : '★ ' + c.rating}</td>
+    <td>${c.problems.length ? esc(c.problems.join(', ')) : '✅ Suitable'}</td></tr>`).join('');
+  return `<div class="card" data-id="${b.id}">
+    <div class="head"><div><h2>Booking #${b.id} · ${esc(b.service)}</h2>
+      <div class="mute">${esc(b.customer)} · ${esc(b.date)} ${esc(b.time)} · ${esc(b.location)}</div>
+      <div class="mute">Technician: <b>${esc(b.technician || 'Not assigned')}</b></div></div>
+      <span class="pill">${esc(b.status)}</span></div>
+    <div class="acts">
+      <button class="primary" data-act="auto">Auto-assign</button>
+      <button class="danger" data-act="reject" ${b.technician_id ? '' : 'disabled'}>Rejected → next technician</button>
+      <select aria-label="Choose technician"><option value="">Manual override…</option>${options}</select>
+      <button data-act="manual">Assign selected</button>
+    </div>
+    <details><summary>Technician ranking (${b.candidates.length})</summary><div class="tw">
+      <table><thead><tr><th>Name</th><th>Score</th><th>Distance</th><th>Rating</th><th>Check</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></details>
+  </div>`;
+}
+
+async function call(url, body) {
+  const options = body === undefined ? {} :
+    {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+  const res = await fetch(url, options);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+async function load() {
+  try {
+    const list = await call(API);
+    $('#list').innerHTML = list.length ? list.map(card).join('') : '<div class="card">No open bookings.</div>';
+  } catch (e) { $('#list').innerHTML = ''; say('Could not load bookings: ' + e.message, true); }
+}
+
+async function act(button, url, body) {
+  button.disabled = true;
+  try { say((await call(url, body)).message); await load(); }
+  catch (e) { say(e.message, true); }
+  button.disabled = false;
+}
+
+$('#all').onclick = e => act(e.target, API + '/auto-all', {});
+$('#list').addEventListener('click', e => {
+  const button = e.target.closest('button[data-act]');
+  if (!button) return;
+  const box = button.closest('.card'), kind = button.dataset.act;
+  let body = {};
+  if (kind === 'manual') {
+    const chosen = box.querySelector('select').value;
+    if (!chosen) return say('Choose a technician first', true);
+    body = {technician_id: chosen};
+  }
+  act(button, `${API}/${box.dataset.id}/${kind}`, body);
+});
+load();
+</script>
+</body>
+</html>
