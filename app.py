@@ -1,5 +1,6 @@
 from datetime import timedelta
 from functools import wraps
+from routes.customer_search import customer_search_bp
 
 from flask import Flask, jsonify, render_template, send_from_directory, session, redirect, request
 from flask.json.provider import DefaultJSONProvider
