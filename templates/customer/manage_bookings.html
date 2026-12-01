@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Bookings - Reschedule or Cancel</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .title { font-weight: 700; font-size: 16px; }
+  .meta { font-size: 14px; color: #555; margin-top: 4px; }
+  .status { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #eef; margin-top: 6px; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { padding: 9px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .primary { background: #f26b1d; color: #fff; }
+  .secondary { background: #fff; color: #222; border: 1px solid #ccc; }
+  .danger { background: #b00020; color: #fff; }
+  .panel { margin-top: 12px; padding: 14px; background: #fafafa; border-radius: 10px; border: 1px solid #eee; }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .slot { padding: 7px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; }
+  .slot.selected { background: #f26b1d; color: #fff; border-color: #f26b1d; }
+  select, input[type=date] { padding: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-top: 6px; }
+  .fee { font-size: 15px; margin: 10px 0; }
+  .fee.free { color: #2d6a2d; }
+  .fee.late { color: #b00020; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.err { color: #b00020; }
+  .msg.ok { color: #2d6a2d; }
+  .empty { text-align: center; color: #666; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header><h1>My bookings</h1></header>
+
+<div class="wrap">
+  <div id="list"><div class="empty">Loading your bookings...</div></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...options
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong");
+    return data;
+  }
+
+  function showMsg(container, text, ok) {
+    container.innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(text)}</div>`;
+  }
+
+  async function loadBookings() {
+    const list = $("list");
+    try {
+      const rows = await api("/customer/api/my-bookings");
+      if (!rows.length) {
+        list.innerHTML = `<div class="empty">You have no bookings yet.</div>`;
+        return;
+      }
+      list.innerHTML = rows.map(b => `
+        <div class="card" id="booking-${b.booking_id}">
+          <div class="title">${esc(b.service_name)}</div>
+          <div class="meta">${esc(b.booking_date)} at ${esc(b.booking_time)}</div>
+          <div class="meta">Cost: ₹${esc(b.service_cost)}</div>
+          <span class="status">${esc(b.status)}</span>
+          ${b.can_change ? `
+            <div class="actions">
+              <button class="secondary" onclick="openReschedule(${b.booking_id})">Reschedule</button>
+              <button class="danger" onclick="openCancel(${b.booking_id})">Cancel booking</button>
+            </div>
+            <div id="panel-${b.booking_id}"></div>` : ""}
+        </div>`).join("");
+    } catch (err) {
+      list.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    }
+  }
+
+  // ---------- Reschedule ----------
+  function openReschedule(id) {
+    const panel = $("panel-" + id);
+    const today = new Date().toISOString().slice(0, 10);
+    panel.innerHTML = `
+      <div class="panel">
+        <label>New date <input type="date" id="date-${id}" min="${today}"></label>
+        <div id="slots-${id}"></div>
+        <div id="resmsg-${id}"></div>
+      </div>`;
+    $("date-" + id).onchange = () => loadSlots(id);
+  }
+
+  async function loadSlots(id) {
+    const date = $("date-" + id).value;
+    const box = $("slots-" + id);
+    box.innerHTML = "Loading slots...";
+    try {
+      const data = await api(`/customer/api/bookings/${id}/slots?date=${date}`);
+      if (!data.slots.length) {
+        box.innerHTML = `<div class="msg err">No free slots on this date. Try another day.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="slots">${data.slots.map(s =>
+        `<button class="slot" data-time="${s}">${s}</button>`).join("")}</div>
+        <div style="margin-top:12px"><button class="primary" id="confirm-${id}" disabled>Confirm new slot</button></div>`;
+
+      let chosen = null;
+      box.querySelectorAll(".slot").forEach(btn => btn.onclick = () => {
+        box.querySelectorAll(".slot").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        chosen = btn.dataset.time;
+        $("confirm-" + id).disabled = false;
+      });
+      $("confirm-" + id).onclick = () => confirmReschedule(id, date, () => chosen);
+    } catch (err) {
+      box.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function confirmReschedule(id, date, getTime) {
+    const time = getTime();
+    try {
+      await api(`/customer/api/bookings/${id}/reschedule`, {
+        method: "POST",
+        body: JSON.stringify({ date, time, confirm: true })
+      });
+      showMsg($("resmsg-" + id), "Booking rescheduled.", true);
+      setTimeout(loadBookings, 1200);
+    } catch (err) {
+      showMsg($("resmsg-" + id), err.message, false);
+    }
+  }
+
+  // ---------- Cancel ----------
+  async function openCancel(id) {
+    const panel = $("panel-" + id);
+    panel.innerHTML = `<div class="panel">Checking cancellation fee...</div>`;
+    try {
+      const p = await api(`/customer/api/bookings/${id}/cancel-preview`);
+      const reasons = p.reasons.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
+      const feeText = p.free_cancel
+        ? `<div class="fee free">Free cancellation.</div>`
+        : `<div class="fee late">Late cancellation fee: ₹${p.fee} (${p.late_fee_pct}% of the service cost). Cancelling within ${p.free_change_hours} hours of the slot.</div>`;
+      panel.innerHTML = `
+        <div class="panel">
+          ${feeText}
+          <label>Reason
+            <select id="reason-${id}"><option value="">Choose a reason</option>${reasons}</select>
+          </label>
+          <div style="margin-top:12px">
+            <button class="danger" onclick="confirmCancel(${id})">Yes, cancel this booking</button>
+          </div>
+          <div id="cmsg-${id}"></div>
+        </div>`;
+    } catch (err) {
+      panel.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function confirmCancel(id) {
+    const reason = $("reason-" + id).value;
+    try {
+      const data = await api(`/customer/api/bookings/${id}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ reason, confirm: true })
+      });
+      const feeMsg = data.fee > 0 ? ` A late fee of ₹${data.fee} applies.` : "";
+      showMsg($("cmsg-" + id), "Booking cancelled." + feeMsg, true);
+      setTimeout(loadBookings, 1500);
+    } catch (err) {
+      showMsg($("cmsg-" + id), err.message, false);
+    }
+  }
+
+  loadBookings();
+</script>
+</body>
+</html>
