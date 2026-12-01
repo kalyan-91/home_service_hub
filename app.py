@@ -20,6 +20,7 @@ from routes.payments import payments_bp
 from routes.reviews import reviews_bp
 from services.maintenance import maintenance_bp
 from routes.admin_services import admin_services_bp
+from routes.admin_analytics import admin_analytics_bp
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -229,6 +230,7 @@ def create_app():
     def styles_js(filename):
         return send_from_directory("styles/js", filename)
     app.register_blueprint(admin_services_bp)
+    app.register_blueprint(admin_analytics_bp)
     return app
 
 
