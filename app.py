@@ -234,6 +234,7 @@ def create_app():
     app.register_blueprint(admin_services_bp)
     app.register_blueprint(admin_analytics_bp)
     app.register_blueprint(admin_assignments_bp)
+    app.register_blueprint(admin_complaints_bp)
     return app
 
 
