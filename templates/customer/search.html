@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search Services</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input { flex: 1; padding: 12px 14px; font-size: 16px; border: 1px solid #ccc; border-radius: 10px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  .filters label { font-size: 13px; color: #555; display: flex; flex-direction: column; gap: 4px; }
+  select, input.small { padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; min-width: 140px; }
+  button { padding: 12px 20px; background: #f26b1d; color: #fff; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .recent { margin: 6px 0 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: #666; }
+  .chip { background: #fff; border: 1px solid #ddd; border-radius: 999px; padding: 4px 12px; cursor: pointer; color: #333; }
+  .count { color: #666; font-size: 14px; margin: 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .cat { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: .3px; }
+  .desc { font-size: 14px; color: #555; min-height: 36px; }
+  .price { font-size: 17px; font-weight: 700; margin-top: 10px; }
+  .meta { font-size: 13px; color: #666; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .badge { background: #eef7ee; color: #2d6a2d; padding: 2px 8px; border-radius: 6px; }
+  .off { background: #fff1e8; color: #b04a0c; padding: 2px 8px; border-radius: 6px; }
+  .empty { text-align: center; color: #666; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header><h1>Find a service</h1></header>
+
+<div class="wrap">
+  <div class="search-row">
+    <input id="q" type="search" placeholder="Search e.g. fan, tap, AC service, wiring" autocomplete="off">
+    <button id="searchBtn">Search</button>
+  </div>
+
+  <div class="recent" id="recent"></div>
+
+  <div class="filters">
+    <label>Category
+      <select id="category"><option value="">All categories</option></select>
+    </label>
+    <label>Sort by
+      <select id="sort">
+        <option value="popular">Most popular</option>
+        <option value="price_low">Price: low to high</option>
+        <option value="price_high">Price: high to low</option>
+        <option value="rating">Top rated</option>
+        <option value="name">Name A-Z</option>
+      </select>
+    </label>
+    <label>Max price (₹)
+      <input id="maxPrice" class="small" type="number" min="0" step="50" placeholder="Any">
+    </label>
+    <label>Minimum rating
+      <select id="minRating">
+        <option value="0">Any rating</option>
+        <option value="3">3 stars & up</option>
+        <option value="4">4 stars & up</option>
+        <option value="4.5">4.5 stars & up</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="count" id="count"></div>
+  <div class="grid" id="results"></div>
+</div>
+
+<script>
+  const RECENT_KEY = "hsh_recent_searches";
+  const $ = (id) => document.getElementById(id);
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
+
+  function getRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; }
+  }
+
+  function saveRecent(term) {
+    if (!term) return;
+    const list = [term, ...getRecent().filter(t => t !== term)].slice(0, 5);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch {}
+    renderRecent();
+  }
+
+  function renderRecent() {
+    const box = $("recent");
+    const list = getRecent();
+    if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = "Recent: " + list.map(t =>
+      `<span class="chip" data-term="${esc(t)}">${esc(t)}</span>`).join("");
+    box.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+      $("q").value = c.dataset.term;
+      runSearch();
+    });
+  }
+
+  async function loadCategories() {
+    try {
+      const res = await fetch("/api/services/categories");
+      const cats = await res.json();
+      const sel = $("category");
+      cats.forEach(c => {
+        const o = document.createElement("option");
+        o.value = c; o.textContent = c;
+        sel.appendChild(o);
+      });
+    } catch {}
+  }
+
+  function card(s) {
+    const offTag = s.discount_text ? `<span class="off">${esc(s.discount_text)}</span>` : "";
+    const warranty = s.warranty_days > 0
+      ? `<span class="badge">${esc(s.warranty_days)}-day warranty</span>` : "";
+    return `
+      <div class="card">
+        <div class="cat">${esc(s.category)}</div>
+        <h3>${esc(s.name)}</h3>
+        <div class="desc">${esc(s.description || "")}</div>
+        <div class="price">${esc(s.price_text)}</div>
+        <div class="meta">
+          <span>★ ${esc(s.rating_text)}</span>
+          <span>${esc(s.duration_mins)} min</span>
+          ${warranty}${offTag}
+        </div>
+      </div>`;
+  }
+
+  async function runSearch() {
+    const q = $("q").value.trim();
+    const params = new URLSearchParams({
+      q,
+      category: $("category").value,
+      sort: $("sort").value,
+      max_price: $("maxPrice").value || "0",
+      min_rating: $("minRating").value
+    });
+
+    $("results").innerHTML = "";
+    $("count").textContent = "Searching...";
+
+    try {
+      const res = await fetch("/customer/api/search/services?" + params.toString());
+      if (!res.ok) throw new Error("Search failed");
+      const rows = await res.json();
+      $("count").textContent = `${rows.length} service${rows.length === 1 ? "" : "s"} found`;
+      $("results").innerHTML = rows.length
+        ? rows.map(card).join("")
+        : `<div class="empty">No services match. Try fewer filters.</div>`;
+      saveRecent(q);
+    } catch (err) {
+      $("count").textContent = "";
+      $("results").innerHTML = `<div class="empty">Could not load services. Please try again.</div>`;
+    }
+  }
+
+  $("searchBtn").onclick = runSearch;
+  $("q").addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+  ["category", "sort", "minRating"].forEach(id => $(id).addEventListener("change", runSearch));
+  $("maxPrice").addEventListener("change", runSearch);
+
+  loadCategories();
+  renderRecent();
+  runSearch();
+</script>
+</body>
+</html>
