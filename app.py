@@ -82,7 +82,7 @@ def create_app():
     app.register_blueprint(reviews_bp)
     app.register_blueprint(move_customer_bp)
     app.register_blueprint(booking_live_bp)
-    app.register_blueprint(customer_search_bp)
+    
 
     # Makes {{ current_user_id }} available in every template, so pages can set
     # window.CURRENT_USER_ID = {{ current_user_id | tojson }};
@@ -239,6 +239,7 @@ def create_app():
     app.register_blueprint(admin_assignments_bp)
     app.register_blueprint(admin_complaints_bp)
     app.register_blueprint(admin_offers_bp)
+    app.register_blueprint(customer_search_bp)
     return app
 
 
