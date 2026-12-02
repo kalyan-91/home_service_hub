@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book for another place</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .back { display: inline-block; margin-bottom: 8px; color: #0f4c81; font-weight: 600; text-decoration: none; font-size: 14px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px; display: grid; gap: 18px; }
+  .panel { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 18px; }
+  .panel h2 { margin: 0 0 12px; font-size: 17px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #ccc; border-radius: 8px; font: inherit; font-size: 14px; margin-bottom: 10px; }
+  #map { height: 300px; border-radius: 10px; border: 1px solid #ddd; margin-bottom: 8px; }
+  button { padding: 9px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .primary { background: #f26b1d; color: #fff; }
+  .secondary { background: #fff; color: #222; border: 1px solid #ccc; }
+  .danger { background: #b00020; color: #fff; }
+  .ok { background: #2d6a2d; color: #fff; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item { border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .item.clickable { cursor: pointer; }
+  .item.clickable:hover { border-color: #f26b1d; }
+  .meta { font-size: 13px; color: #555; margin-top: 4px; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #eef; margin-top: 6px; }
+  .box { background: #fafafa; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .code { font-size: 30px; font-weight: 800; letter-spacing: 8px; color: #f26b1d; margin: 8px 0; }
+  .msg { margin-top: 8px; font-size: 14px; }
+  .msg.err { color: #b00020; }
+  .msg.ok { color: #2d6a2d; }
+  .hist { font-size: 13px; color: #444; border-left: 3px solid #eadfc6; padding-left: 10px; margin: 6px 0; }
+  .empty { color: #666; font-size: 14px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/customer">← Back to My account</a>
+  <h1>Book a service for another place</h1>
+</header>
+
+<div class="wrap">
+
+  <!-- 1. Authorized people -->
+  <section class="panel">
+    <h2>Authorized people at the address</h2>
+    <p class="meta">Add anyone who may be at the home when the technician arrives: family, friend, neighbour, tenant, employee or caretaker.</p>
+    <div id="receiver-list"></div>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <label for="r-name">Full name</label>
+        <input id="r-name" placeholder="e.g. Ravi Kumar">
+      </div>
+      <div>
+        <label for="r-rel">Relationship</label>
+        <select id="r-rel">
+          {% for r in relationships %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="r-phone">Phone (10 digits)</label>
+        <input id="r-phone" inputmode="numeric" maxlength="14" placeholder="98765 43210">
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="secondary" id="btn-add-receiver" style="width:100%">Add person</button>
+      </div>
+    </div>
+    <div id="receiver-msg"></div>
+  </section>
+
+  <!-- 2. Book with location -->
+  <section class="panel">
+    <h2>Book a service</h2>
+    <div class="grid2">
+      <div>
+        <label for="b-service">Service</label>
+        <select id="b-service"><option value="">Loading...</option></select>
+      </div>
+      <div>
+        <label for="b-receiver">Person present at the address</label>
+        <select id="b-receiver"><option value="">Add an authorized person first</option></select>
+      </div>
+      <div>
+        <label for="b-date">Date</label>
+        <input type="date" id="b-date">
+      </div>
+      <div>
+        <label for="b-time">Time</label>
+        <input type="time" id="b-time">
+      </div>
+    </div>
+
+    <label>Address location: tap the map to place the pin, or use your GPS if you are at the home</label>
+    <div class="row" style="margin-bottom:8px">
+      <button class="secondary" id="btn-gps">Use my current location</button>
+      <span class="meta" id="loc-status">No location chosen yet.</span>
+    </div>
+    <div id="map"></div>
+
+    <label for="b-address">Address details (flat, street, landmark)</label>
+    <textarea id="b-address" rows="2" placeholder="Flat 302, Green Park Apartments, near the temple"></textarea>
+
+    <button class="primary" id="btn-book">Book this service</button>
+    <div id="book-msg"></div>
+  </section>
+
+  <!-- 3. My remote bookings -->
+  <section class="panel">
+    <h2>My remote bookings</h2>
+    <div id="booking-list"><div class="empty">Loading...</div></div>
+    <div id="booking-detail"></div>
+  </section>
+
+  <!-- 4. Approval requests -->
+  <section class="panel" id="approval-panel" hidden>
+    <h2>Approval needed</h2>
+    <p class="meta">The technician reports someone other than your registered person is at the address. Approve only if you know this person.</p>
+    <div id="approval-list"></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let receivers = [];
+  let selectedDetailId = null;
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong");
+    return data;
+  }
+
+  function msg(id, text, ok) {
+    $(id).innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(text)}</div>`;
+  }
+
+  // ---------- Authorized people ----------
+  async function loadReceivers() {
+    receivers = await api("/customer/api/receivers");
+    $("receiver-list").innerHTML = receivers.length
+      ? receivers.map(r => `
+          <div class="item">
+            <strong>${esc(r.full_name)}</strong> · ${esc(r.relationship)} · ${esc(r.phone)}
+            <button class="secondary" style="float:right" onclick="removeReceiver(${r.receiver_id})">Remove</button>
+          </div>`).join("")
+      : `<div class="empty">No authorized people yet.</div>`;
+
+    $("b-receiver").innerHTML = receivers.length
+      ? `<option value="">Choose a person</option>` + receivers.map(r =>
+          `<option value="${r.receiver_id}">${esc(r.full_name)} (${esc(r.relationship)})</option>`).join("")
+      : `<option value="">Add an authorized person first</option>`;
+  }
+
+  $("btn-add-receiver").onclick = async () => {
+    try {
+      await api("/customer/api/receivers", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: $("r-name").value,
+          relationship: $("r-rel").value,
+          phone: $("r-phone").value
+        })
+      });
+      $("r-name").value = ""; $("r-phone").value = "";
+      msg("receiver-msg", "Person saved.", true);
+      loadReceivers();
+    } catch (err) { msg("receiver-msg", err.message, false); }
+  };
+
+  async function removeReceiver(id) {
+    if (!confirm("Remove this person? They will no longer be available for new bookings.")) return;
+    await api(`/customer/api/receivers/${id}/remove`, { method: "POST" });
+    loadReceivers();
+  }
+
+  // ---------- Services ----------
+  async function loadServices() {
+    const rows = await api("/api/services").catch(() => []);
+    $("b-service").innerHTML = `<option value="">Choose a service</option>` +
+      rows.map(s => `<option value="${s.service_id}">${esc(s.name)}</option>`).join("");
+  }
+
+  // ---------- Map and location ----------
+  const map = L.map("map").setView([15.83, 78.04], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "© OpenStreetMap"
+  }).addTo(map);
+
+  let marker = null;
+  let chosen = null;
+
+  function setPoint(lat, lng, source) {
+    chosen = { lat, lng, source };
+    if (marker) marker.setLatLng([lat, lng]); else marker = L.marker([lat, lng]).addTo(map);
+    map.setView([lat, lng], 16);
+    $("loc-status").textContent = `Location set (${source === "gps" ? "GPS" : "map"}): ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  }
+
+  map.on("click", e => setPoint(e.latlng.lat, e.latlng.lng, "map"));
+
+  $("btn-gps").onclick = () => {
+    if (!navigator.geolocation) return alert("Your browser cannot read location. Tap the map instead.");
+    navigator.geolocation.getCurrentPosition(
+      p => setPoint(p.coords.latitude, p.coords.longitude, "gps"),
+      () => alert("Could not get your location. Allow location access, or tap the map."),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // ---------- Book ----------
+  $("btn-book").onclick = async () => {
+    if (!chosen) return msg("book-msg", "Tap the map or use GPS to set the location.", false);
+    try {
+      const data = await api("/customer/api/remote-bookings", {
+        method: "POST",
+        body: JSON.stringify({
+          service_id: $("b-service").value,
+          receiver_id: $("b-receiver").value,
+          date: $("b-date").value,
+          time: $("b-time").value,
+          latitude: chosen.lat,
+          longitude: chosen.lng,
+          location_source: chosen.source,
+          address: $("b-address").value
+        })
+      });
+      msg("book-msg", data.message, true);
+      loadBookings();
+    } catch (err) { msg("book-msg", err.message, false); }
+  };
+
+  // ---------- Bookings and detail ----------
+  async function loadBookings() {
+    const rows = await api("/customer/api/remote-bookings");
+    $("booking-list").innerHTML = rows.length ? rows.map(b => `
+      <div class="item clickable" onclick="openDetail(${b.booking_id})">
+        <strong>${esc(b.service_name)}</strong>
+        <div class="meta">${esc(b.booking_date)} at ${esc(b.booking_time)} · ${esc(b.address || "")}</div>
+        <span class="pill">${esc(b.status)}</span>
+        ${b.technician_arrived ? '<span class="pill">Technician arrived</span>' : ""}
+      </div>`).join("") : `<div class="empty">No remote bookings yet.</div>`;
+    loadApprovals();
+  }
+
+  async function openDetail(id) {
+    selectedDetailId = id;
+    await renderDetail();
+  }
+
+  async function renderDetail() {
+    if (!selectedDetailId) return;
+    const d = await api(`/customer/api/remote-bookings/${selectedDetailId}`);
+    const recv = d.receiver ? `${esc(d.receiver.name)} (${esc(d.receiver.relationship)})` : "—";
+    const tech = d.technician.name || "Not assigned yet";
+
+    let techBlock = `<div class="meta">Technician: ${esc(tech)}</div>`;
+    if (d.can_confirm_technician) {
+      techBlock += `<div class="box">
+        <strong>${esc(tech)} has arrived at your address.</strong>
+        <div class="meta">Check that this is your technician before you confirm.</div>
+        <button class="ok" onclick="confirmTech(${d.booking_id})">Yes, this is my technician</button>
+      </div>`;
+    } else if (d.technician_confirmed) {
+      techBlock += `<div class="meta">✔ You confirmed the technician.</div>`;
+    } else if (!d.technician.arrived) {
+      techBlock += `<div class="meta">Waiting for the technician to arrive.</div>`;
+    }
+
+    const codeBlock = d.secret_code
+      ? `<div class="box"><div class="meta">Booking code</div><div class="code">${esc(d.secret_code)}</div><div class="meta">${esc(d.secret_note)}</div></div>`
+      : `<div class="meta">${esc(d.secret_note)}</div>`;
+
+    $("booking-detail").innerHTML = `
+      <div class="box">
+        <h3 style="margin:0 0 6px">${esc(d.service_name)}</h3>
+        <div class="meta">${esc(d.booking_date)} at ${esc(d.booking_time)}</div>
+        <div class="meta">Address: ${esc(d.address || "")}</div>
+        <div class="meta">Authorized person: ${recv}</div>
+        <div class="meta">Status: ${esc(d.status)}</div>
+        ${techBlock}
+        ${codeBlock}
+        <h4 style="margin:14px 0 4px">History</h4>
+        ${d.history.map(h => `<div class="hist">${esc(h.at)} · <strong>${esc(h.actor)}</strong>: ${esc(h.event)}${h.details ? " – " + esc(h.details) : ""}</div>`).join("") || '<div class="empty">No activity yet.</div>'}
+      </div>`;
+  }
+
+  async function confirmTech(id) {
+    try {
+      await api(`/customer/api/remote-bookings/${id}/confirm-technician`, {
+        method: "POST", body: JSON.stringify({ confirm: true })
+      });
+      renderDetail();
+    } catch (err) { alert(err.message); }
+  }
+
+  // ---------- Approvals ----------
+  async function loadApprovals() {
+    const rows = await api("/customer/api/approvals");
+    $("approval-panel").hidden = rows.length === 0;
+    $("approval-list").innerHTML = rows.map(a => `
+      <div class="item">
+        <strong>${esc(a.service_name)}</strong>
+        <div class="meta">Person present: ${esc(a.presented_name)} · ${esc(a.presented_phone)} · ${esc(a.created_at)}</div>
+        <div class="row" style="margin-top:8px">
+          <button class="ok" onclick="decide(${a.request_id}, 'approve')">Approve</button>
+          <button class="danger" onclick="decide(${a.request_id}, 'deny')">Deny</button>
+        </div>
+      </div>`).join("");
+  }
+
+  async function decide(id, decision) {
+    try {
+      await api(`/customer/api/approvals/${id}/decide`, {
+        method: "POST", body: JSON.stringify({ decision })
+      });
+      loadApprovals();
+      renderDetail();
+    } catch (err) { alert(err.message); }
+  }
+
+  // ---------- Start ----------
+  loadServices();
+  loadReceivers();
+  loadBookings();
+  // Refresh every 10 seconds so new approval requests and arrivals appear without reloading
+  setInterval(() => { loadBookings(); renderDetail(); }, 10000);
+</script>
+</body>
+</html>
