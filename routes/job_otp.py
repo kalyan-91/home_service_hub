@@ -154,12 +154,17 @@ def customer_job_otps():
     if not customer_id:
         return jsonify({"error": "Please log in as a customer first"}), 401
 
-    rows = run_query(
-        """SELECT b.booking_id, s.name AS service_name, o.otp_code
-           FROM job_otps o
-           JOIN bookings b ON b.booking_id = o.booking_id
-           JOIN services s ON s.service_id = b.service_id
-           WHERE b.customer_id = %s AND o.verified_at IS NULL""",
-        (customer_id,), fetch=True
-    ) or []
-    return jsonify(rows)
+    try:
+        rows = run_query(
+            """SELECT b.booking_id, s.name AS service_name, o.otp_code
+               FROM job_otps o
+               JOIN bookings b ON b.booking_id = o.booking_id
+               JOIN services s ON s.service_id = b.service_id
+               WHERE b.customer_id = %s AND o.verified_at IS NULL""",
+            (customer_id,), fetch=True
+        ) or []
+        return jsonify(rows)
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
