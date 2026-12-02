@@ -4,171 +4,384 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HomeService OS — Technician dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles/css/styles.css">
-<link rel="stylesheet" href="/styles/css/technician_dashboard.css">
+<style>
+:root{--navy:#1b2a3d;--blue:#2563eb;--orange:#f26b21;--gold:#d99a1e;--green:#16a34a;--red:#dc2626;--ink:#1f2937;--mute:#5b6470;--line:#e5e7eb;--bg:#f4f6fa}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy);text-decoration:none}
+.brand b{color:var(--orange)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--orange);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+nav a{margin-left:18px;color:var(--mute);font-size:14px;font-weight:500;text-decoration:none}
+nav a[aria-current]{color:var(--navy);font-weight:700}
+.hero{background:var(--navy);color:#fff;padding:28px 0 26px;border-bottom:4px solid var(--orange)}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.hero h1{margin:0 0 4px;font-size:28px;font-weight:800}
+.hero p{margin:0;color:#b8c4d4;font-size:14px}
+.hero-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.b-ok{background:#dcfce7;color:#166534}.b-wait{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}
+.switch{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.tg{position:relative;width:42px;height:24px;background:#6b7788;border-radius:99px;transition:.2s;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s}
+.on .tg{background:var(--green)}.on .tg::after{left:21px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.stat{background:rgba(255,255,255,.08);border-radius:12px;padding:14px 16px}
+.stat-num{display:block;font-size:26px;font-weight:800}
+.stat-label{font-size:12px;color:#b8c4d4}
+.tabs{display:flex;gap:6px;margin:22px 0 16px;overflow-x:auto;padding-bottom:4px}
+.tab{border:1px solid var(--line);background:#fff;padding:9px 16px;border-radius:10px;font:600 14px Inter;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tab.act{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tab i{font-style:normal;background:var(--orange);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;margin-left:6px}
+.panel{display:none}.panel.act{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wide{grid-column:1/-1}
+.card{background:#fff;border-radius:14px;padding:18px 20px;border:1px solid var(--line);border-top:4px solid var(--blue)}
+.c-or{border-top-color:var(--orange)}.c-go{border-top-color:var(--gold)}.c-gr{border-top-color:var(--green)}
+.card h2{margin:0;font-size:17px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:9px;padding:9px 16px;font:600 14px Inter;cursor:pointer;text-decoration:none;display:inline-block}
+.btn-p{background:var(--orange);color:#fff}.btn-g{background:var(--green);color:#fff}.btn-r{background:#fff;color:var(--red);border:1px solid #fca5a5}
+.btn-l{background:#fff;color:var(--navy);border:1px solid #cbd5e1}.btn-sm{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.item:last-child{border:0}
+.item strong{display:block;font-size:15px}
+.item small{color:var(--mute);font-size:13px}
+.acts{display:flex;gap:8px;align-items:center}
+.empty{color:var(--mute);font-size:14px;margin:6px 0}
+.amt{font-weight:800;color:var(--navy)}
+.stars{color:var(--gold);letter-spacing:1px}
+.seg{display:inline-flex;background:var(--bg);border-radius:9px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font:600 13px Inter;color:var(--mute);cursor:pointer}
+.seg button.act{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin:14px 0 6px}
+.bar{flex:1;background:linear-gradient(#f9a86f,var(--orange));border-radius:6px 6px 0 0;min-height:3px;position:relative}
+.bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap}
+.bl{display:flex;gap:10px;font-size:11px;color:var(--mute);text-align:center}.bl div{flex:1}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.sum div{background:var(--bg);border-radius:10px;padding:12px}
+.sum b{display:block;font-size:20px}.sum small{color:var(--mute);font-size:12px}
+.day{display:grid;grid-template-columns:110px 70px 1fr;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.day:last-child{border:0}
+.day.off{opacity:.55}
+input,select,textarea{font:400 14px Inter;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%}
+.day input{width:auto}
+.dt{display:flex;gap:8px;align-items:center}
+.doc{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.docs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.doc h3{margin:0;font-size:15px}
+.cm{background:#fef2f2;color:#991b1b;padding:8px 10px;border-radius:8px;font-size:13px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.bdg{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:700}
+.bdg.no{background:#f3f4f6;color:#9ca3af;border-color:#e5e7eb}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 16px;border-radius:10px;font-size:14px;margin-bottom:14px}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frm label{font-size:13px;font-weight:600;display:block}
+.frm label input{margin-top:4px;font-weight:400}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;transition:.25s;z-index:20}
+.toast.show{transform:translateX(-50%)}
+footer{padding:26px 0;color:var(--mute);font-size:13px;margin-top:20px}
+footer .wrap{display:flex;justify-content:space-between}
+@media(max-width:760px){.grid,.docs,.frm{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.day{grid-template-columns:90px 60px 1fr}nav{display:none}}
+</style>
 </head>
-<body class="td-body">
+<body>
 
-<div class="top" id="top">
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
-      <span>Home<b>Service</b> OS</span>
-    </a>
-    <nav id="main-nav" aria-label="Main navigation">
-      <a href="/services">Services</a>
-      <a href="/technicians">Technicians</a>
-      <a href="/technician/dashboard" aria-current="page">My dashboard</a>
-      <a href="/technician/remote" target="_blank" rel="noopener">Remote jobs</a>
-      <a href="#" id="td-signout">Sign out</a>
-    </nav>
+<div class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span><span>Home<b>Service</b> OS</span></a>
+  <nav><a href="/services">Services</a><a href="/technicians">Technicians</a><a href="/technician/dashboard" aria-current="page">My dashboard</a><a href="/technician/remote" target="_blank" rel="noopener">Remote jobs</a><a href="#" id="signout">Sign out</a></nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <div class="hero-top">
+    <div><h1 id="greet">Welcome back</h1><p>Manage requests, schedule, availability, documents and earnings.</p></div>
+    <div class="hero-right">
+      <div class="switch" id="onlineSw" role="switch" tabindex="0" aria-checked="false"><span id="onlineTxt">Offline</span><span class="tg"></span></div>
+      <span class="badge b-wait" id="verify">Checking…</span>
+    </div>
   </div>
-</div>
+  <div class="stats">
+    <div class="stat"><span class="stat-num" id="s-req">0</span><span class="stat-label">New requests</span></div>
+    <div class="stat"><span class="stat-num" id="s-today">0</span><span class="stat-label">Jobs today</span></div>
+    <div class="stat"><span class="stat-num" id="s-week">₹0</span><span class="stat-label">Earned this week</span></div>
+    <div class="stat"><span class="stat-num" id="s-rate">–</span><span class="stat-label">Average rating</span></div>
+  </div>
+</div></header>
 
-<header class="td-hero">
-  <div class="wrap">
-    <div class="td-hero-top">
-      <div>
-        <h1 id="td-greeting">Welcome back</h1>
-        <p id="td-subtitle">Manage your profile, skills and weekly availability.</p>
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab act" data-tab="home">Dashboard <i id="reqBadge">0</i></button>
+    <button class="tab" data-tab="avail">Availability</button>
+    <button class="tab" data-tab="docs">Verification</button>
+    <button class="tab" data-tab="earn">Earnings &amp; payouts</button>
+  </div>
+
+  <!-- 10. DASHBOARD -->
+  <section class="panel act" id="p-home">
+    <div class="notice" id="offNote" hidden>You are offline. You won't receive new job requests until you go online.</div>
+    <div class="grid">
+      <div class="card c-or wide"><div class="head"><h2>Incoming requests</h2></div><div id="reqList"></div></div>
+      <div class="card"><div class="head"><h2>Today's schedule</h2><small id="todayLbl"></small></div><div id="schedList"></div></div>
+      <div class="card c-go">
+        <div class="head"><h2>Earnings summary</h2><div class="seg" id="rangeSeg"><button data-r="day" class="act">Daily</button><button data-r="week">Weekly</button><button data-r="month">Monthly</button></div></div>
+        <div class="bars" id="bars"></div><div class="bl" id="barLbl"></div>
+        <div class="sum"><div><b id="sm-total">₹0</b><small>Total (net)</small></div><div><b id="sm-jobs">0</b><small>Jobs done</small></div><div><b id="sm-avg">₹0</b><small>Per job</small></div></div>
       </div>
-      <span class="td-badge td-badge-wait" id="td-verify">Checking status…</span>
+      <div class="card c-gr wide"><div class="head"><h2>Job history &amp; ratings</h2></div><div id="histList"></div></div>
     </div>
+  </section>
 
-    <div class="td-stats" aria-label="Summary">
-      <div class="td-stat"><span class="td-stat-num td-stat-text" id="stat-area">–</span><span class="td-stat-label">Service area</span></div>
-      <div class="td-stat"><span class="td-stat-num" id="stat-skills">–</span><span class="td-stat-label">Skills listed</span></div>
-      <div class="td-stat"><span class="td-stat-num" id="stat-slots">–</span><span class="td-stat-label">Weekly time slots</span></div>
-      <div class="td-stat"><span class="td-stat-num" id="stat-exp">–</span><span class="td-stat-label">Years of experience</span></div>
-    </div>
-  </div>
-</header>
-
-<main class="td-main">
-  <div class="wrap">
-    <div class="td-notice" id="td-notice" hidden>
-      Customers can only see and book you after an admin verifies your account.
-    </div>
-
-    <div class="td-grid">
-      <!-- Profile -->
-      <section class="td-card td-card-blue" aria-labelledby="h-profile">
-        <header class="td-card-head">
-          <h2 id="h-profile">Profile</h2>
-          <button class="td-btn td-btn-line td-btn-sm" id="btn-edit-profile" type="button">Edit</button>
-        </header>
-        <dl class="td-profile">
-          <div><dt>Name</dt><dd id="p-name">–</dd></div>
-          <div><dt>Email</dt><dd id="p-email">–</dd></div>
-          <div><dt>Phone</dt><dd id="p-phone">–</dd></div>
-          <div><dt>Service area</dt><dd id="p-area">–</dd></div>
-          <div><dt>Member since</dt><dd id="p-since">–</dd></div>
-        </dl>
-      </section>
-
-      <!-- Skills -->
-      <section class="td-card td-card-orange" aria-labelledby="h-skills">
-        <header class="td-card-head">
-          <h2 id="h-skills">Skills</h2>
-          <button class="td-btn td-btn-primary td-btn-sm" id="btn-add-skill" type="button">Add skill</button>
-        </header>
-        <ul class="td-skills" id="skill-list"></ul>
-        <p class="td-empty" id="skills-empty" hidden>No skills yet. Add the work you do, such as plumbing or AC repair, so customers can find you.</p>
-      </section>
-
-      <!-- Availability -->
-      <section class="td-card td-card-gold td-wide" aria-labelledby="h-avail">
-        <header class="td-card-head">
-          <h2 id="h-avail">Weekly availability</h2>
-          <button class="td-btn td-btn-primary td-btn-sm" id="btn-add-slot" type="button">Add time slot</button>
-        </header>
-        <div class="td-week" id="week"></div>
-             <!-- Jobs: remote verification and start -->
-      <section class="td-card td-card-orange td-wide" aria-labelledby="h-jobs">
-        <header class="td-card-head">
-          <h2 id="h-jobs">Jobs</h2>
-        </header>
-        <p style="margin:0 0 14px;color:#5b6470;font-size:14px;line-height:1.5">
-          Open your assigned jobs to navigate, check in on arrival, verify the person present, and start with the booking code.
-        </p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px">
-          <a class="td-btn td-btn-primary" href="/technician/remote" target="_blank" rel="noopener">Remote jobs</a>
-          <a class="td-btn td-btn-line" href="/technician/jobs/start" target="_blank" rel="noopener">Start with OTP (normal bookings)</a>
+  <!-- 11. AVAILABILITY -->
+  <section class="panel" id="p-avail">
+    <div class="grid">
+      <div class="card c-go wide">
+        <div class="head"><h2>Weekly working hours</h2><button class="btn btn-p btn-sm" id="saveHours">Save hours</button></div>
+        <p class="empty">Only technicians who are online, inside working hours and not on leave appear in job assignment.</p>
+        <div id="hoursList"></div>
+      </div>
+      <div class="card c-or wide">
+        <div class="head"><h2>Leave &amp; holiday blocking</h2></div>
+        <div class="frm" style="margin-bottom:12px">
+          <label>From <input type="date" id="lvFrom"></label>
+          <label>To <input type="date" id="lvTo"></label>
+          <label style="grid-column:1/-1">Reason <input id="lvWhy" placeholder="e.g. Festival, family function"></label>
         </div>
-      </section>
-      </section>
+        <button class="btn btn-p btn-sm" id="addLeave">Block these dates</button>
+        <div id="leaveList" style="margin-top:12px"></div>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <!-- 12. VERIFICATION -->
+  <section class="panel" id="p-docs">
+    <div class="card wide" style="margin-bottom:16px"><div class="head"><h2>Your badges</h2></div><div class="badges" id="badges"></div></div>
+    <div class="card c-or"><div class="head"><h2>Upload documents</h2><small>PDF / JPG / PNG · max 5 MB</small></div><div class="docs" id="docGrid"></div></div>
+  </section>
+
+  <!-- 13. EARNINGS -->
+  <section class="panel" id="p-earn">
+    <div class="grid">
+      <div class="card c-gr wide"><div class="head"><h2>Payout overview</h2><small>Platform commission: <b id="commPct">15</b>%</small></div>
+        <div class="sum"><div><b id="e-paid">₹0</b><small>Paid out</small></div><div><b id="e-pend">₹0</b><small>Pending payout</small></div><div><b id="e-comm">₹0</b><small>Commission deducted</small></div></div></div>
+      <div class="card c-go"><div class="head"><h2>Per-job earnings</h2></div><div id="jobEarn"></div></div>
+      <div class="card"><div class="head"><h2>Payout history</h2></div><div id="payList"></div></div>
+      <div class="card c-or wide"><div class="head"><h2>Bank / UPI details</h2></div>
+        <form class="frm" id="bankForm">
+          <label>Account holder <input name="holder" required></label>
+          <label>UPI ID <input name="upi" placeholder="name@bank"></label>
+          <label>Bank account number <input name="acc" inputmode="numeric" pattern="[0-9]{9,18}" title="9–18 digits"></label>
+          <label>IFSC <input name="ifsc" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" title="e.g. SBIN0001234"></label>
+          <div style="grid-column:1/-1"><button class="btn btn-p">Save payout details</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>HomeService OS · Better Services, Happier Homes</span>
-    <a href="/">home-service-hub-silk.vercel.app</a>
-  </div>
-</footer>
+<footer><div class="wrap"><span>HomeService OS · Better Services, Happier Homes</span><a href="/">home-service-hub-silk.vercel.app</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<div class="td-toast" id="td-toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const addDays=(n)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const fmtDate=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const COMMISSION=15; // % platform commission
+const KEY='hsos_tech_dash_v1';
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
 
-<!-- Edit profile -->
-<dialog class="td-dialog" id="dlg-profile">
-  <form method="dialog" id="form-profile">
-    <h3>Edit profile</h3>
-    <label>Name <input name="name" required></label>
-    <label>Phone <input name="phone" type="tel" inputmode="tel" required></label>
-    <label>Service area <input name="service_area" required></label>
-    <div class="td-dialog-actions">
-      <button class="td-btn td-btn-line" value="cancel" formnovalidate>Cancel</button>
-      <button class="td-btn td-btn-primary" value="save">Save changes</button>
-    </div>
-  </form>
-</dialog>
+/* ---------- state (localStorage now; swap save() for fetch to Flask later) ---------- */
+function seed(){
+  return {
+    name:'Technician', verified:'pending', online:false,
+    hours:Object.fromEntries(DAYS.map((d,i)=>[d,{on:i<6,from:'09:00',to:i==5?'14:00':'18:00'}])),
+    leaves:[],
+    requests:[
+      {id:1,service:'AC repair',customer:'Ravi Kumar',area:'Kurnool',date:addDays(0),time:'16:00',amount:850},
+      {id:2,service:'Plumbing',customer:'Lakshmi Devi',area:'Nandyal',date:addDays(1),time:'10:30',amount:600},
+      {id:3,service:'Electrical',customer:'Suresh Reddy',area:'Kurnool',date:addDays(2),time:'12:00',amount:700}],
+    schedule:[{id:90,service:'Appliance repair',customer:'Anitha',area:'Kurnool',date:addDays(0),time:'11:00',amount:500}],
+    history:[
+      {id:70,service:'Plumbing',customer:'Mohan',date:addDays(-1),amount:600,rating:5,review:'Quick and neat work.',paid:false},
+      {id:71,service:'AC repair',customer:'Farah',date:addDays(-2),amount:1200,rating:4,review:'Good, slightly late.',paid:false},
+      {id:72,service:'Electrical',customer:'Gopal',date:addDays(-4),amount:450,rating:5,review:'Fixed it in minutes.',paid:true},
+      {id:73,service:'Carpentry',customer:'Divya',date:addDays(-9),amount:1500,rating:5,review:'',paid:true},
+      {id:74,service:'Cleaning',customer:'Imran',date:addDays(-15),amount:900,rating:3,review:'Average.',paid:true}],
+    payouts:[{id:1,date:addDays(-3),amount:2300,ref:'UPI-48213'},{id:2,date:addDays(-17),amount:1900,ref:'UPI-47002'}],
+    bank:{holder:'',upi:'',acc:'',ifsc:''},
+    docs:{id:{label:'ID proof',status:'none'},address:{label:'Address proof',status:'none'},cert:{label:'Certificate',status:'none'}}
+  };
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){S=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const net=a=>a*(1-COMMISSION/100);
 
-<!-- Add skill -->
-<dialog class="td-dialog" id="dlg-skill">
-  <form method="dialog" id="form-skill">
-    <h3>Add a skill</h3>
-    <label>Skill
-      <input name="skill_category" list="skill-options" placeholder="e.g. Plumbing" required>
-      <datalist id="skill-options">
-        <option value="Plumbing"><option value="Electrical"><option value="AC repair">
-        <option value="Appliance repair"><option value="Carpentry"><option value="Painting">
-        <option value="Cleaning"><option value="Pest control">
-      </datalist>
-    </label>
-    <label>Years of experience <input name="years_experience" type="number" min="0" max="60" value="0"></label>
-    <div class="td-dialog-actions">
-      <button class="td-btn td-btn-line" value="cancel" formnovalidate>Cancel</button>
-      <button class="td-btn td-btn-primary" value="save">Add skill</button>
-    </div>
-  </form>
-</dialog>
+/* ---------- tabs ---------- */
+$$('.tab').forEach(b=>b.onclick=()=>{
+  $$('.tab').forEach(x=>x.classList.toggle('act',x===b));
+  $$('.panel').forEach(p=>p.classList.toggle('act',p.id==='p-'+b.dataset.tab));
+});
 
-<!-- Add availability -->
-<dialog class="td-dialog" id="dlg-slot">
-  <form method="dialog" id="form-slot">
-    <h3>Add a time slot</h3>
-    <label>Day
-      <select name="day_of_week" required>
-        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
-      </select>
-    </label>
-    <div class="td-row">
-      <label>From <input name="start_time" type="time" value="09:00" required></label>
-      <label>To <input name="end_time" type="time" value="17:00" required></label>
-    </div>
-    <label class="td-check"><input name="available" type="checkbox" checked> I am available in this slot</label>
-    <div class="td-dialog-actions">
-      <button class="td-btn td-btn-line" value="cancel" formnovalidate>Cancel</button>
-      <button class="td-btn td-btn-primary" value="save">Add slot</button>
-    </div>
-  </form>
-</dialog>
+/* ---------- online switch ---------- */
+function toggleOnline(){
+  if(!S.online && S.verified!=='approved') toast('Heads up: customers can book you only after admin verification.');
+  S.online=!S.online;save();renderHead();renderHome();
+  toast(S.online?'You are online — requests can reach you':'You are offline');
+}
+$('#onlineSw').onclick=toggleOnline;
+$('#onlineSw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOnline()}};
 
-<script src="/styles/js/technician_dashboard.js"></script>
+/* ---------- header / stats ---------- */
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
+function renderHead(){
+  $('#greet').textContent='Welcome back, '+S.name;
+  const sw=$('#onlineSw');sw.classList.toggle('on',S.online);sw.setAttribute('aria-checked',S.online);
+  $('#onlineTxt').textContent=S.online?'Online':'Offline';
+  const v=$('#verify'),all=Object.values(S.docs);
+  const st=all.every(d=>d.status==='approved')?'approved':all.some(d=>d.status==='rejected')?'rejected':all.some(d=>d.status==='pending')?'pending':'none';
+  S.verified=st;
+  v.className='badge '+(st==='approved'?'b-ok':st==='rejected'?'b-bad':'b-wait');
+  v.textContent=st==='approved'?'Verified':st==='rejected'?'Action needed':st==='pending'?'Under review':'Not verified';
+  $('#s-req').textContent=S.requests.length;$('#reqBadge').textContent=S.requests.length;
+  $('#reqBadge').style.display=S.requests.length?'':'none';
+  $('#s-today').textContent=S.schedule.filter(j=>j.date===addDays(0)).length;
+  const ws=weekStart();
+  $('#s-week').textContent=inr(S.history.filter(h=>h.date>=ws).reduce((a,h)=>a+net(h.amount),0));
+  const r=S.history.filter(h=>h.rating);
+  $('#s-rate').textContent=r.length?(r.reduce((a,h)=>a+h.rating,0)/r.length).toFixed(1)+' ★':'–';
+}
+
+/* ---------- dashboard ---------- */
+function renderHome(){
+  $('#offNote').hidden=S.online;
+  const rl=$('#reqList');
+  rl.innerHTML=S.requests.length?S.requests.map(r=>`<div class="item"><div><strong>${esc(r.service)} · ${esc(r.customer)}</strong><small>${esc(r.area)} · ${fmtDate(r.date)}, ${esc(r.time)}</small></div>
+    <div class="acts"><span class="amt">${inr(r.amount)}</span><button class="btn btn-g btn-sm" data-acc="${r.id}">Accept</button><button class="btn btn-r btn-sm" data-rej="${r.id}">Reject</button></div></div>`).join(''):'<p class="empty">No pending requests right now.</p>';
+  $('#todayLbl').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+  const td=S.schedule.filter(j=>j.date<=addDays(0)).sort((a,b)=>a.time.localeCompare(b.time));
+  const up=S.schedule.filter(j=>j.date>addDays(0)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const row=j=>`<div class="item"><div><strong>${esc(j.time)} · ${esc(j.service)}</strong><small>${esc(j.customer)} · ${esc(j.area)}${j.date!==addDays(0)?' · '+fmtDate(j.date):''}</small></div>${j.date<=addDays(0)?`<button class="btn btn-p btn-sm" data-done="${j.id}">Mark done</button>`:'<small>Upcoming</small>'}</div>`;
+  $('#schedList').innerHTML=(td.length?td.map(row).join(''):'<p class="empty">Nothing scheduled for today.</p>')+(up.length?'<p class="empty" style="margin-top:12px"><b>Upcoming</b></p>'+up.map(row).join(''):'');
+  $('#histList').innerHTML=S.history.length?[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="item"><div><strong>${esc(h.service)} · ${esc(h.customer)}</strong><small>${fmtDate(h.date)}${h.review?' · “'+esc(h.review)+'”':''}</small></div><div class="acts"><span class="stars">${h.rating?'★'.repeat(h.rating)+'☆'.repeat(5-h.rating):'—'}</span><span class="amt">${inr(net(h.amount))}</span></div></div>`).join(''):'<p class="empty">Completed jobs will appear here.</p>';
+  renderChart();
+}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.acc){const i=S.requests.findIndex(r=>r.id==t.dataset.acc);const [r]=S.requests.splice(i,1);S.schedule.push(r);toast('Job accepted and added to your schedule')}
+  else if(t.dataset.rej){if(!confirm('Reject this request?'))return;S.requests=S.requests.filter(r=>r.id!=t.dataset.rej);toast('Request rejected')}
+  else if(t.dataset.done){const i=S.schedule.findIndex(j=>j.id==t.dataset.done);const [j]=S.schedule.splice(i,1);S.history.push({id:j.id,service:j.service,customer:j.customer,date:iso(new Date()),amount:j.amount,rating:0,review:'',paid:false});toast('Job completed — earnings added')}
+  else return;
+  save();renderAll();
+});
+let range='day';
+$('#rangeSeg').onclick=e=>{if(!e.target.dataset.r)return;range=e.target.dataset.r;$$('#rangeSeg button').forEach(b=>b.classList.toggle('act',b===e.target));renderChart()};
+function renderChart(){
+  const buckets=[];
+  if(range==='day')for(let i=6;i>=0;i--){const d=addDays(-i);buckets.push({l:new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short'}),f:h=>h.date===d})}
+  if(range==='week')for(let i=3;i>=0;i--){const a=addDays(-i*7-6),b=addDays(-i*7);buckets.push({l:i?i+'w ago':'This wk',f:h=>h.date>=a&&h.date<=b})}
+  if(range==='month')for(let i=3;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const m=iso(d).slice(0,7);buckets.push({l:d.toLocaleDateString('en-IN',{month:'short'}),f:h=>h.date.startsWith(m)})}
+  const vals=buckets.map(b=>S.history.filter(b.f).reduce((a,h)=>a+net(h.amount),0));
+  const max=Math.max(...vals,1);
+  $('#bars').innerHTML=vals.map(v=>`<div class="bar" style="height:${Math.max(v/max*100,3)}%"><span>${v?inr(v):''}</span></div>`).join('');
+  $('#barLbl').innerHTML=buckets.map(b=>`<div>${b.l}</div>`).join('');
+  const jobs=S.history.filter(buckets.map(b=>b.f).reduce((f,g)=>h=>f(h)||g(h)));
+  const tot=vals.reduce((a,b)=>a+b,0);
+  $('#sm-total').textContent=inr(tot);$('#sm-jobs').textContent=jobs.length;$('#sm-avg').textContent=inr(jobs.length?tot/jobs.length:0);
+}
+
+/* ---------- availability ---------- */
+function renderHours(){
+  $('#hoursList').innerHTML=DAYS.map(d=>{const h=S.hours[d];return `<div class="day ${h.on?'':'off'}" data-day="${d}"><b>${d}</b>
+  <label><input type="checkbox" ${h.on?'checked':''} data-f="on"> On</label>
+  <div class="dt"><input type="time" value="${h.from}" data-f="from" ${h.on?'':'disabled'}> to <input type="time" value="${h.to}" data-f="to" ${h.on?'':'disabled'}></div></div>`}).join('');
+}
+$('#hoursList').addEventListener('change',e=>{
+  const row=e.target.closest('.day');if(!row)return;const h=S.hours[row.dataset.day],f=e.target.dataset.f;
+  h[f]=f==='on'?e.target.checked:e.target.value;
+  if(f==='on'){row.classList.toggle('off',!h.on);$$('input[type=time]',row)}
+  row.querySelectorAll('input[type=time]').forEach(i=>i.disabled=!h.on);
+});
+$('#saveHours').onclick=()=>{
+  for(const d of DAYS){const h=S.hours[d];if(h.on&&h.from>=h.to){toast(d+': end time must be after start time');return}}
+  save();toast('Working hours saved');
+};
+$('#addLeave').onclick=()=>{
+  const f=$('#lvFrom').value,t=$('#lvTo').value||f;
+  if(!f)return toast('Pick a start date');
+  if(t<f)return toast('End date is before start date');
+  if(f<addDays(0))return toast('You can only block today or future dates');
+  S.leaves.push({id:Date.now(),from:f,to:t,why:$('#lvWhy').value.trim()||'Leave'});
+  S.leaves.sort((a,b)=>a.from.localeCompare(b.from));
+  $('#lvFrom').value=$('#lvTo').value=$('#lvWhy').value='';save();renderLeaves();toast('Dates blocked');
+};
+function renderLeaves(){
+  $('#leaveList').innerHTML=S.leaves.length?S.leaves.map(l=>`<div class="item"><div><strong>${fmtDate(l.from)}${l.to!==l.from?' – '+fmtDate(l.to):''}</strong><small>${esc(l.why)}</small></div><button class="btn btn-l btn-sm" data-lv="${l.id}">Remove</button></div>`).join(''):'<p class="empty">No blocked dates.</p>';
+}
+$('#leaveList').onclick=e=>{if(e.target.dataset.lv){S.leaves=S.leaves.filter(l=>l.id!=e.target.dataset.lv);save();renderLeaves()}};
+['#lvFrom','#lvTo'].forEach(s=>$(s).min=addDays(0));
+
+/* ---------- verification & documents ---------- */
+const MAX=5*1024*1024,OK=['application/pdf','image/jpeg','image/png'];
+function renderDocs(){
+  $('#docGrid').innerHTML=Object.entries(S.docs).map(([k,d])=>{
+    const cls=d.status==='approved'?'b-ok':d.status==='rejected'?'b-bad':'b-wait';
+    const txt={none:'Not uploaded',pending:'Pending review',approved:'Approved',rejected:'Rejected'}[d.status];
+    return `<div class="doc"><h3>${d.label}</h3><span class="badge ${cls}" style="align-self:flex-start">${txt}</span>
+    ${d.file?`<small>📎 ${esc(d.file)}</small>`:''}${d.comment?`<div class="cm"><b>Admin:</b> ${esc(d.comment)}</div>`:''}
+    <input type="file" accept=".pdf,.jpg,.jpeg,.png" data-up="${k}" ${d.status==='approved'?'disabled':''}></div>`}).join('');
+  const a=k=>S.docs[k].status==='approved';
+  const list=[['ID Verified',a('id')],['Address Verified',a('address')],['Certified Technician',a('cert')],['Fully Verified',Object.keys(S.docs).every(a)]];
+  $('#badges').innerHTML=list.map(([n,ok])=>`<span class="bdg ${ok?'':'no'}">${ok?'✔ ':'🔒 '}${n}</span>`).join('');
+}
+$('#docGrid').addEventListener('change',e=>{
+  const k=e.target.dataset.up,f=e.target.files&&e.target.files[0];if(!k||!f)return;
+  if(!OK.includes(f.type)){e.target.value='';return toast('Only PDF, JPG or PNG files allowed')}
+  if(f.size>MAX){e.target.value='';return toast('File is larger than 5 MB')}
+  /* Real upload: const fd=new FormData();fd.append('file',f);fd.append('type',k);fetch('/api/technician/documents',{method:'POST',body:fd}) */
+  S.docs[k]={...S.docs[k],status:'pending',file:f.name,comment:''};
+  save();renderDocs();renderHead();toast('Uploaded — waiting for admin review');
+});
+
+/* ---------- earnings & payouts ---------- */
+function renderEarn(){
+  const paid=S.history.filter(h=>h.paid).reduce((a,h)=>a+net(h.amount),0);
+  const pend=S.history.filter(h=>!h.paid).reduce((a,h)=>a+net(h.amount),0);
+  const comm=S.history.reduce((a,h)=>a+h.amount*COMMISSION/100,0);
+  $('#e-paid').textContent=inr(paid);$('#e-pend').textContent=inr(pend);$('#e-comm').textContent=inr(comm);$('#commPct').textContent=COMMISSION;
+  $('#jobEarn').innerHTML=S.history.length?[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="item"><div><strong>${esc(h.service)}</strong><small>${fmtDate(h.date)} · Gross ${inr(h.amount)} − ${COMMISSION}%</small></div><div class="acts"><span class="amt">${inr(net(h.amount))}</span><span class="badge ${h.paid?'b-ok':'b-wait'}">${h.paid?'Paid':'Pending'}</span></div></div>`).join(''):'<p class="empty">No earnings yet.</p>';
+  $('#payList').innerHTML=S.payouts.length?[...S.payouts].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="item"><div><strong>${inr(p.amount)}</strong><small>${fmtDate(p.date)} · ${esc(p.ref)}</small></div><button class="btn btn-l btn-sm" data-stmt="${p.id}">Statement</button></div>`).join(''):'<p class="empty">No payouts yet.</p>';
+  const f=$('#bankForm');Object.keys(S.bank).forEach(k=>f.elements[k].value=S.bank[k]);
+}
+$('#payList').onclick=e=>{
+  const p=S.payouts.find(x=>x.id==e.target.dataset.stmt);if(!p)return;
+  const txt=`HomeService OS — Payout statement\nReference: ${p.ref}\nDate: ${p.date}\nAmount: ${inr(p.amount)}\nCommission rate: ${COMMISSION}%\n`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='payout-'+p.ref+'.txt';a.click();URL.revokeObjectURL(a.href);
+};
+$('#bankForm').onsubmit=e=>{
+  e.preventDefault();const f=e.target;
+  if(!f.upi.value.trim()&&!f.acc.value.trim())return toast('Enter a UPI ID or bank account');
+  S.bank={holder:f.holder.value.trim(),upi:f.upi.value.trim(),acc:f.acc.value.trim(),ifsc:f.ifsc.value.trim().toUpperCase()};
+  save();toast('Payout details saved');
+};
+
+/* ---------- init ---------- */
+function renderAll(){renderHead();renderHome();renderEarn();}
+$('#signout').onclick=e=>{e.preventDefault();if(confirm('Sign out?'))location.href='/logout'};
+renderHours();renderLeaves();renderDocs();renderAll();
+})();
+</script>
 </body>
 </html>
