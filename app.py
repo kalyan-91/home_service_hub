@@ -186,10 +186,10 @@ def create_app():
     # CHECK: the URL must match the link your service detail page uses to open the
     # wizard (it keeps the ?service_id=... query string, e.g. /bookings/new?service_id=3).
     @app.route("/bookings/new")
-    def booking_wizard_page():
+    def booking_request_page():
         if "user_id" not in session:
             return jsonify({"error": "Please log in first"}), 401
-        return render_template("booking/wizard.html")
+        return render_template("booking/request_flow.html")
 
     @app.route("/technician/dashboard")
     def technician_dashboard_page():
