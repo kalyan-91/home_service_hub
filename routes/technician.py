@@ -1,156 +1,410 @@
+"""
+routes/technician.py — backend for the technician dashboard.
+
+Register in app.py:
+    from routes.technician import technician_bp
+    app.register_blueprint(technician_bp)
+    app.config["UPLOAD_DIR"] = os.path.join(app.root_path, "uploads", "technician_docs")
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+
+ADAPT THESE 3 THINGS to your project:
+  1. get_db()            -> your function returning a mysql.connector connection
+  2. SESSION_* keys      -> whatever your login code stores in flask.session
+  3. users.name column   -> used for the greeting
+"""
+import os, re, uuid
+from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
-from flask import Blueprint, request, jsonify, session
-from database.connection import run_query
 
-technician_bp = Blueprint("technician", __name__, url_prefix="/api/technician")
-DAYS_OF_WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+from flask import (Blueprint, Response, current_app, jsonify, redirect,
+                   render_template, request, send_from_directory, session)
+from werkzeug.utils import secure_filename
+
+from db import get_db  # <-- 1. CHANGE to your own import
+
+SESSION_USER_KEY = "user_id"   # <-- 2.
+SESSION_ROLE_KEY = "role"
+
+COMMISSION_PCT = 15
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+DOC_TYPES = {"id": "ID proof", "address": "Address proof", "cert": "Certificate"}
+ALLOWED = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}
+MAGIC = {"pdf": b"%PDF", "png": b"\x89PNG", "jpg": b"\xff\xd8", "jpeg": b"\xff\xd8"}
+MAX_BYTES = 5 * 1024 * 1024
+
+technician_bp = Blueprint("technician", __name__)
 
 
-def login_required(fn):
+# ───────────────────────── db helpers ─────────────────────────
+# If get_db() is not request-scoped (flask.g / pool), close conn in `finally`.
+def rows(sql, args=()):
+    cur = get_db().cursor(dictionary=True)
+    try:
+        cur.execute(sql, args)
+        return cur.fetchall()
+    finally:
+        cur.close()
+
+def one(sql, args=()):
+    r = rows(sql, args)
+    return r[0] if r else None
+
+def run(sql, args=()):
+    """Execute a write. Returns (rowcount, lastrowid)."""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(sql, args)
+        conn.commit()
+        return cur.rowcount, cur.lastrowid
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+
+def run_many(sql, seq):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.executemany(sql, seq)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+
+
+# ───────────────────────── misc helpers ─────────────────────────
+def err(msg, code=400):
+    return jsonify(error=msg), code
+
+def hhmm(v):
+    if v is None:
+        return ""
+    if hasattr(v, "total_seconds"):            # mysql.connector returns TIME as timedelta
+        s = int(v.total_seconds())
+        return f"{s // 3600:02d}:{(s % 3600) // 60:02d}"
+    return str(v)[:5]
+
+def valid_time(s):
+    try:
+        return datetime.strptime(s, "%H:%M")
+    except (TypeError, ValueError):
+        return None
+
+def technician_required(fn):
     @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if "user_id" not in session or session.get("role") != "technician":
-            return jsonify({"error": "Login required"}), 401
-        # Sessions are signed cookies that outlive deactivation, so re-check the account
-        account = run_query(
-            "SELECT status FROM users WHERE user_id = %s", (session["user_id"],), fetch_one=True,
-        )
-        if not account or account["status"] != "active":
-            session.clear()
-            return jsonify({"error": "Login required"}), 401
-        return fn(*args, **kwargs)
+    def wrapper(*a, **k):
+        uid = session.get(SESSION_USER_KEY)
+        if not uid:
+            return err("Please sign in", 401)
+        if session.get(SESSION_ROLE_KEY) != "technician":
+            return err("Technicians only", 403)
+        return fn(uid, *a, **k)
     return wrapper
 
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*a, **k):
+        if not session.get(SESSION_USER_KEY):
+            return err("Please sign in", 401)
+        if session.get(SESSION_ROLE_KEY) != "admin":
+            return err("Admins only", 403)
+        return fn(*a, **k)
+    return wrapper
 
-# ---------------------------------------------------------------
-# Profile
-# ---------------------------------------------------------------
+def ensure_profile(tid):
+    run("INSERT IGNORE INTO technician_profiles (user_id) VALUES (%s)", (tid,))
+    return one("SELECT * FROM technician_profiles WHERE user_id=%s", (tid,))
 
-@technician_bp.route("/profile", methods=["GET"])
-@login_required
-def get_profile():
-    technician_id = session["user_id"]
-    profile = run_query(
-        """SELECT u.user_id, u.name, u.email, u.phone, t.service_area,
-                  t.latitude, t.longitude, t.verification_status, t.registered_date
-           FROM users u JOIN technicians t ON t.technician_id = u.user_id
-           WHERE u.user_id = %s""",
-        (technician_id,), fetch_one=True,
-    )
-    if not profile:
-        return jsonify({"error": "Profile not found"}), 404
-    return jsonify(profile)
+def refresh_verified(tid):
+    """Recompute technician_profiles.verified from the 3 document statuses."""
+    st = {r["doc_type"]: r["status"] for r in
+          rows("SELECT doc_type,status FROM technician_documents WHERE technician_id=%s", (tid,))}
+    vals = [st.get(k) for k in DOC_TYPES]
+    if all(v == "approved" for v in vals):
+        v = "approved"
+    elif "rejected" in vals:
+        v = "rejected"
+    elif "pending" in vals:
+        v = "pending"
+    else:
+        v = "none"
+    run("UPDATE technician_profiles SET verified=%s WHERE user_id=%s", (v, tid))
+    return v
 
-
-@technician_bp.route("/profile", methods=["PUT"])
-@login_required
-def update_profile():
-    technician_id = session["user_id"]
-    data = request.get_json(force=True)
-
-    user_fields, user_params = [], []
-    for field in ("name", "phone"):
-        if field in data:
-            user_fields.append(f"{field} = %s")
-            user_params.append(data[field])
-    if user_fields:
-        user_params.append(technician_id)
-        run_query(f"UPDATE users SET {', '.join(user_fields)} WHERE user_id = %s", tuple(user_params), commit=True)
-
-    tech_fields, tech_params = [], []
-    for field in ("service_area", "latitude", "longitude"):
-        if field in data:
-            tech_fields.append(f"{field} = %s")
-            tech_params.append(data[field])
-    if tech_fields:
-        tech_params.append(technician_id)
-        run_query(
-            f"UPDATE technicians SET {', '.join(tech_fields)} WHERE technician_id = %s",
-            tuple(tech_params), commit=True,
-        )
-
-    return jsonify({"message": "Profile updated"})
+def net(amount):
+    return (Decimal(amount) * (100 - COMMISSION_PCT) / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
-# ---------------------------------------------------------------
-# Skills
-# ---------------------------------------------------------------
+# ───────────────────────── state (one call feeds the whole page) ─────────────────────────
+def build_state(tid):
+    user = one("SELECT name FROM users WHERE id=%s", (tid,)) or {}   # <-- 3.
+    prof = ensure_profile(tid)
 
-@technician_bp.route("/skills", methods=["GET"])
-@login_required
-def list_skills():
-    skills = run_query(
-        "SELECT * FROM technician_skills WHERE technician_id = %s",
-        (session["user_id"],), fetch=True,
-    )
-    return jsonify(skills)
+    hours = {d: {"on": d != "Sunday", "from": "09:00", "to": "18:00"} for d in DAYS}
+    for r in rows("SELECT day_of_week,is_on,start_time,end_time FROM technician_hours WHERE technician_id=%s", (tid,)):
+        hours[r["day_of_week"]] = {"on": bool(r["is_on"]), "from": hhmm(r["start_time"]), "to": hhmm(r["end_time"])}
 
+    leaves = [{"id": r["id"], "from": r["start_date"].isoformat(), "to": r["end_date"].isoformat(), "why": r["reason"]}
+              for r in rows("SELECT * FROM technician_leaves WHERE technician_id=%s AND end_date>=CURDATE() ORDER BY start_date", (tid,))]
 
-@technician_bp.route("/skills", methods=["POST"])
-@login_required
-def add_skill():
-    data = request.get_json(force=True)
-    if not data.get("skill_category"):
-        return jsonify({"error": "skill_category is required"}), 400
+    def job(r):
+        return {"id": r["id"], "service": r["service"], "customer": r["customer_name"], "area": r["area"],
+                "date": r["scheduled_date"].isoformat(), "time": hhmm(r["scheduled_time"]), "amount": float(r["amount"])}
 
-    skill_id = run_query(
-        "INSERT INTO technician_skills (technician_id, skill_category, years_experience) VALUES (%s, %s, %s)",
-        (session["user_id"], data["skill_category"], data.get("years_experience", 0)),
-        commit=True,
-    )
-    return jsonify({"message": "Skill added", "skill_id": skill_id}), 201
+    requests_, schedule, history = [], [], []
+    for r in rows("SELECT * FROM technician_jobs WHERE technician_id=%s AND status IN ('requested','scheduled','completed') "
+                  "ORDER BY scheduled_date, scheduled_time", (tid,)):
+        if r["status"] == "requested":
+            requests_.append(job(r))
+        elif r["status"] == "scheduled":
+            schedule.append(job(r))
+        else:
+            d = r["completed_at"].date() if r["completed_at"] else r["scheduled_date"]
+            history.append({"id": r["id"], "service": r["service"], "customer": r["customer_name"],
+                            "date": d.isoformat(), "amount": float(r["amount"]),
+                            "rating": r["rating"] or 0, "review": r["review"] or "", "paid": bool(r["paid"])})
 
+    payouts = [{"id": r["id"], "date": r["created_at"].date().isoformat(), "amount": float(r["amount"]), "ref": r["reference"]}
+               for r in rows("SELECT * FROM technician_payouts WHERE technician_id=%s ORDER BY created_at DESC LIMIT 100", (tid,))]
 
-@technician_bp.route("/skills/<int:skill_id>", methods=["DELETE"])
-@login_required
-def delete_skill(skill_id):
-    run_query(
-        "DELETE FROM technician_skills WHERE skill_id = %s AND technician_id = %s",
-        (skill_id, session["user_id"]), commit=True,
-    )
-    return jsonify({"message": "Skill removed"})
+    docs = {k: {"label": v, "status": "none"} for k, v in DOC_TYPES.items()}
+    for r in rows("SELECT * FROM technician_documents WHERE technician_id=%s", (tid,)):
+        docs[r["doc_type"]].update(status=r["status"], file=r["original_name"], comment=r["admin_comment"] or "")
 
-
-# ---------------------------------------------------------------
-# Availability
-# ---------------------------------------------------------------
-
-@technician_bp.route("/availability", methods=["GET"])
-@login_required
-def list_availability():
-    slots = run_query(
-        "SELECT * FROM technician_availability WHERE technician_id = %s",
-        (session["user_id"],), fetch=True,
-    )
-    return jsonify(slots)
+    acc = prof["bank_account"] or ""
+    return {
+        "name": user.get("name") or "Technician",
+        "verified": prof["verified"], "online": bool(prof["online"]), "commission": COMMISSION_PCT,
+        "hours": hours, "leaves": leaves, "requests": requests_, "schedule": schedule,
+        "history": history[-200:], "payouts": payouts, "docs": docs,
+        "bank": {"holder": prof["bank_holder"] or "", "upi": prof["upi_id"] or "",
+                 "ifsc": prof["bank_ifsc"] or "", "acc_masked": ("•••• " + acc[-4:]) if acc else ""},
+    }
 
 
-@technician_bp.route("/availability", methods=["POST"])
-@login_required
-def set_availability():
-    data = request.get_json(force=True)
-    required = ["day_of_week", "start_time", "end_time"]
-    missing = [f for f in required if not data.get(f)]
-    if missing:
-        return jsonify({"error": f"Missing fields: {', '.join(missing)}"}), 400
-    if data["day_of_week"] not in DAYS_OF_WEEK:
-        return jsonify({"error": f"day_of_week must be one of: {', '.join(DAYS_OF_WEEK)}"}), 400
+# ───────────────────────── pages & API ─────────────────────────
+@technician_bp.route("/technician/dashboard")
+def dashboard_page():
+    if not session.get(SESSION_USER_KEY):
+        return redirect("/login")
+    if session.get(SESSION_ROLE_KEY) != "technician":
+        return redirect("/")
+    return render_template("technician/dashboard.html")
 
-    availability_id = run_query(
-        """INSERT INTO technician_availability (technician_id, day_of_week, start_time, end_time, available)
-           VALUES (%s, %s, %s, %s, %s)""",
-        (session["user_id"], data["day_of_week"], data["start_time"], data["end_time"],
-         data.get("available", True)),
-        commit=True,
-    )
-    return jsonify({"message": "Availability set", "availability_id": availability_id}), 201
+@technician_bp.get("/api/technician/state")
+@technician_required
+def api_state(tid):
+    return jsonify(build_state(tid))
+
+# ---- availability toggle (feature 11)
+@technician_bp.post("/api/technician/online")
+@technician_required
+def api_online(tid):
+    data = request.get_json(silent=True) or {}
+    ensure_profile(tid)
+    run("UPDATE technician_profiles SET online=%s WHERE user_id=%s", (1 if data.get("online") else 0, tid))
+    return jsonify(ok=True)
+
+@technician_bp.put("/api/technician/hours")
+@technician_required
+def api_hours(tid):
+    hours = (request.get_json(silent=True) or {}).get("hours")
+    if not isinstance(hours, dict):
+        return err("Invalid hours")
+    clean = []
+    for d in DAYS:
+        h = hours.get(d)
+        if not isinstance(h, dict):
+            return err(f"Missing {d}")
+        f, t = valid_time(h.get("from")), valid_time(h.get("to"))
+        if not f or not t:
+            return err(f"{d}: invalid time")
+        on = bool(h.get("on"))
+        if on and f >= t:
+            return err(f"{d}: end time must be after start time")
+        clean.append((tid, d, 1 if on else 0, f.strftime("%H:%M:%S"), t.strftime("%H:%M:%S")))
+    run_many("INSERT INTO technician_hours (technician_id,day_of_week,is_on,start_time,end_time) VALUES (%s,%s,%s,%s,%s) "
+             "ON DUPLICATE KEY UPDATE is_on=VALUES(is_on),start_time=VALUES(start_time),end_time=VALUES(end_time)", clean)
+    return jsonify(ok=True)
+
+@technician_bp.post("/api/technician/leaves")
+@technician_required
+def api_leave_add(tid):
+    d = request.get_json(silent=True) or {}
+    try:
+        f, t = date.fromisoformat(d.get("from", "")), date.fromisoformat(d.get("to") or d.get("from", ""))
+    except ValueError:
+        return err("Invalid date")
+    if t < f:
+        return err("End date is before start date")
+    if f < date.today():
+        return err("You can only block today or future dates")
+    why = (d.get("why") or "Leave").strip()[:200]
+    run("INSERT INTO technician_leaves (technician_id,start_date,end_date,reason) VALUES (%s,%s,%s,%s)", (tid, f, t, why))
+    return jsonify(ok=True), 201
+
+@technician_bp.delete("/api/technician/leaves/<int:leave_id>")
+@technician_required
+def api_leave_del(tid, leave_id):
+    n, _ = run("DELETE FROM technician_leaves WHERE id=%s AND technician_id=%s", (leave_id, tid))
+    return jsonify(ok=True) if n else err("Not found", 404)
+
+# ---- requests / schedule / history (feature 10)
+@technician_bp.post("/api/technician/jobs/<int:job_id>/<action>")
+@technician_required
+def api_job_action(tid, job_id, action):
+    if action not in ("accept", "reject", "complete"):
+        return err("Unknown action", 404)
+    need = "scheduled" if action == "complete" else "requested"
+    j = one("SELECT scheduled_date FROM technician_jobs WHERE id=%s AND technician_id=%s AND status=%s", (job_id, tid, need))
+    if not j:
+        return err("Job not found or already handled", 404)
+    if action == "accept":
+        if one("SELECT 1 AS x FROM technician_leaves WHERE technician_id=%s AND %s BETWEEN start_date AND end_date",
+               (tid, j["scheduled_date"])):
+            return err("That date is blocked in your leave list", 409)
+        run("UPDATE technician_jobs SET status='scheduled' WHERE id=%s", (job_id,))
+    elif action == "reject":
+        run("UPDATE technician_jobs SET status='rejected' WHERE id=%s", (job_id,))
+        # TODO: hand the booking to the next technician via available_technician_ids()
+    else:
+        # NOTE: in production, completion should come from your OTP start/finish flow.
+        run("UPDATE technician_jobs SET status='completed', completed_at=NOW() WHERE id=%s", (job_id,))
+    return jsonify(ok=True)
+
+# ---- verification & documents (feature 12)
+@technician_bp.post("/api/technician/documents")
+@technician_required
+def api_doc_upload(tid):
+    doc_type, f = request.form.get("doc_type"), request.files.get("file")
+    if doc_type not in DOC_TYPES or not f or not f.filename:
+        return err("Choose a document type and file")
+    safe = secure_filename(f.filename)
+    ext = safe.rsplit(".", 1)[-1].lower() if "." in safe else ""
+    if ext not in ALLOWED or f.mimetype != ALLOWED[ext]:
+        return err("Only PDF, JPG or PNG files allowed")
+    head = f.stream.read(8); f.stream.seek(0, os.SEEK_END); size = f.stream.tell(); f.stream.seek(0)
+    if size > MAX_BYTES:
+        return err("File is larger than 5 MB", 413)
+    if not head.startswith(MAGIC[ext]):
+        return err("File content does not match its type")
+    cur = one("SELECT status,stored_name FROM technician_documents WHERE technician_id=%s AND doc_type=%s", (tid, doc_type))
+    if cur and cur["status"] == "approved":
+        return err("This document is already approved", 409)
+
+    folder = os.path.join(current_app.config.get("UPLOAD_DIR", "uploads/technician_docs"), str(tid))
+    os.makedirs(folder, exist_ok=True)
+    stored = f"{doc_type}_{uuid.uuid4().hex}.{ext}"
+    f.save(os.path.join(folder, stored))
+    if cur:
+        try: os.remove(os.path.join(folder, cur["stored_name"]))
+        except OSError: pass
+    ensure_profile(tid)
+    run("INSERT INTO technician_documents (technician_id,doc_type,original_name,stored_name,status) VALUES (%s,%s,%s,%s,'pending') "
+        "ON DUPLICATE KEY UPDATE original_name=VALUES(original_name),stored_name=VALUES(stored_name),"
+        "status='pending',admin_comment=NULL,reviewed_at=NULL,uploaded_at=NOW()", (tid, doc_type, safe, stored))
+    refresh_verified(tid)
+    return jsonify(ok=True), 201
+
+# ---- earnings & payouts (feature 13)
+@technician_bp.put("/api/technician/bank")
+@technician_required
+def api_bank(tid):
+    d = request.get_json(silent=True) or {}
+    holder, upi = (d.get("holder") or "").strip(), (d.get("upi") or "").strip()
+    acc, ifsc = (d.get("acc") or "").strip(), (d.get("ifsc") or "").strip().upper()
+    if not holder or len(holder) > 100:
+        return err("Account holder name is required")
+    if upi and not re.fullmatch(r"[\w.\-]{2,}@[A-Za-z]{2,}", upi):
+        return err("Invalid UPI ID")
+    if acc and not re.fullmatch(r"\d{9,18}", acc):
+        return err("Account number must be 9–18 digits")
+    if ifsc and not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", ifsc):
+        return err("Invalid IFSC code")
+    prof = ensure_profile(tid)
+    if not upi and not acc and not prof["bank_account"]:
+        return err("Enter a UPI ID or bank account")
+    run("UPDATE technician_profiles SET bank_holder=%s, upi_id=%s, bank_account=COALESCE(NULLIF(%s,''),bank_account), "
+        "bank_ifsc=%s WHERE user_id=%s", (holder, upi or None, acc, ifsc or None, tid))
+    return jsonify(ok=True)
+
+@technician_bp.get("/api/technician/payouts/<int:pid>/statement")
+@technician_required
+def api_statement(tid, pid):
+    p = one("SELECT * FROM technician_payouts WHERE id=%s AND technician_id=%s", (pid, tid))
+    if not p:
+        return err("Not found", 404)
+    lines = ["HomeService OS - Payout statement", f"Reference: {p['reference']}",
+             f"Date: {p['created_at']:%Y-%m-%d}", f"Net amount: Rs {p['amount']}",
+             f"Commission rate: {COMMISSION_PCT}%", "", "Jobs included:"]
+    for j in rows("SELECT service,scheduled_date,amount FROM technician_jobs WHERE payout_id=%s", (pid,)):
+        lines.append(f"  {j['scheduled_date']}  {j['service']}  gross Rs {j['amount']}  net Rs {net(j['amount'])}")
+    return Response("\n".join(lines), mimetype="text/plain",
+                    headers={"Content-Disposition": f"attachment; filename=payout-{p['reference']}.txt"})
 
 
-@technician_bp.route("/availability/<int:availability_id>", methods=["DELETE"])
-@login_required
-def delete_availability(availability_id):
-    run_query(
-        "DELETE FROM technician_availability WHERE availability_id = %s AND technician_id = %s",
-        (availability_id, session["user_id"]), commit=True,
-    )
-    return jsonify({"message": "Availability removed"})
+# ───────────────────────── admin side ─────────────────────────
+@technician_bp.get("/admin/technician-documents/<int:tech_id>/<doc_type>/file")
+@admin_required
+def admin_doc_file(tech_id, doc_type):
+    d = one("SELECT stored_name FROM technician_documents WHERE technician_id=%s AND doc_type=%s", (tech_id, doc_type))
+    if not d:
+        return err("Not found", 404)
+    folder = os.path.abspath(os.path.join(current_app.config.get("UPLOAD_DIR", "uploads/technician_docs"), str(tech_id)))
+    return send_from_directory(folder, d["stored_name"])
+
+@technician_bp.post("/api/admin/technician-documents/<int:tech_id>/<doc_type>/review")
+@admin_required
+def admin_review(tech_id, doc_type):
+    d = request.get_json(silent=True) or {}
+    status, comment = d.get("status"), (d.get("comment") or "").strip()[:300]
+    if doc_type not in DOC_TYPES or status not in ("approved", "rejected"):
+        return err("Invalid request")
+    if status == "rejected" and not comment:
+        return err("Add a comment when rejecting")
+    n, _ = run("UPDATE technician_documents SET status=%s, admin_comment=%s, reviewed_at=NOW() "
+               "WHERE technician_id=%s AND doc_type=%s", (status, comment or None, tech_id, doc_type))
+    if not n:
+        return err("Document not found", 404)
+    return jsonify(ok=True, verified=refresh_verified(tech_id))
+
+@technician_bp.post("/api/admin/technicians/<int:tech_id>/payouts")
+@admin_required
+def admin_create_payout(tech_id):
+    """Pays out all completed, unpaid jobs (net of commission) in one transaction."""
+    ref = ((request.get_json(silent=True) or {}).get("reference") or "").strip()[:60] or "PAY-" + uuid.uuid4().hex[:8].upper()
+    conn = get_db(); cur = conn.cursor(dictionary=True)
+    try:
+        cur.execute("SELECT id,amount FROM technician_jobs WHERE technician_id=%s AND status='completed' AND paid=0 FOR UPDATE", (tech_id,))
+        jobs = cur.fetchall()
+        if not jobs:
+            conn.rollback(); return err("Nothing to pay out")
+        total = sum(net(j["amount"]) for j in jobs)
+        cur.execute("INSERT INTO technician_payouts (technician_id,amount,reference) VALUES (%s,%s,%s)", (tech_id, total, ref))
+        pid = cur.lastrowid
+        ids = [j["id"] for j in jobs]
+        cur.execute(f"UPDATE technician_jobs SET paid=1, payout_id=%s WHERE id IN ({','.join(['%s']*len(ids))})", [pid] + ids)
+        conn.commit()
+        return jsonify(ok=True, payout_id=pid, amount=float(total), jobs=len(ids)), 201
+    except Exception:
+        conn.rollback(); raise
+    finally:
+        cur.close()
+
+
+# ───────────────────────── for your assignment logic ─────────────────────────
+def available_technician_ids(when: datetime):
+    """Online + verified + inside working hours + not on leave. Join your skills table on top."""
+    return [r["user_id"] for r in rows(
+        """SELECT p.user_id FROM technician_profiles p
+           JOIN technician_hours h ON h.technician_id=p.user_id AND h.day_of_week=%s AND h.is_on=1
+                AND %s BETWEEN h.start_time AND h.end_time
+           WHERE p.online=1 AND p.verified='approved'
+             AND NOT EXISTS (SELECT 1 FROM technician_leaves l WHERE l.technician_id=p.user_id
+                             AND %s BETWEEN l.start_date AND l.end_date)""",
+        (DAYS[when.weekday()], when.strftime("%H:%M:%S"), when.date()))]
