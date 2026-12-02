@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Warranties</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .back { display: inline-block; margin-bottom: 8px; color: #0f4c81; font-weight: 600; text-decoration: none; font-size: 14px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .title { font-weight: 700; font-size: 16px; }
+  .meta { font-size: 14px; color: #555; margin-top: 4px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 6px; margin-top: 8px; }
+  .badge.active { background: #eef7ee; color: #2d6a2d; }
+  .badge.expired { background: #f1f1f1; color: #666; }
+  .badge.claim { background: #fff1e8; color: #b04a0c; }
+  button { padding: 9px 14px; border-radius: 9px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; margin-top: 12px; }
+  .primary { background: #f26b1d; color: #fff; }
+  .danger { background: #b00020; color: #fff; }
+  .panel { margin-top: 12px; padding: 14px; background: #fafafa; border-radius: 10px; border: 1px solid #eee; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 90px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; font-size: 14px; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.err { color: #b00020; }
+  .msg.ok { color: #2d6a2d; }
+  .empty { text-align: center; color: #666; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/customer">← Back to My account</a>
+  <h1>My warranties</h1>
+</header>
+
+<div class="wrap">
+  <div id="list"><div class="empty">Loading your warranties...</div></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
+
+  async function api(url, options = {}) {
+    const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong");
+    return data;
+  }
+
+  async function loadWarranties() {
+    const list = $("list");
+    try {
+      const rows = await api("/customer/api/warranties");
+      if (!rows.length) {
+        list.innerHTML = `<div class="empty">You have no completed services with a warranty yet.</div>`;
+        return;
+      }
+      list.innerHTML = rows.map(w => {
+        let badge, action = "";
+        if (w.open_claim) {
+          badge = `<span class="badge claim">Claim in progress</span>`;
+        } else if (w.active) {
+          badge = `<span class="badge active">Warranty active until ${esc(w.warranty_ends)}</span>`;
+          action = `<button class="primary" onclick="openClaim(${w.booking_id})">Make a warranty claim</button>
+                    <div id="panel-${w.booking_id}"></div>`;
+        } else {
+          badge = `<span class="badge expired">Warranty ended ${esc(w.warranty_ends)}</span>`;
+        }
+        return `
+          <div class="card">
+            <div class="title">${esc(w.service_name)}</div>
+            <div class="meta">Service date: ${esc(w.booking_date)} · ${esc(w.warranty_days)}-day warranty</div>
+            ${badge}
+            ${action}
+          </div>`;
+      }).join("");
+    } catch (err) {
+      list.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    }
+  }
+
+  function openClaim(id) {
+    $("panel-" + id).innerHTML = `
+      <div class="panel">
+        <label for="desc-${id}">Describe the problem</label>
+        <textarea id="desc-${id}" placeholder="e.g. The fan makes a loud noise after two days"></textarea>
+        <div><button class="danger" onclick="submitClaim(${id})">Submit claim</button></div>
+        <div id="cmsg-${id}"></div>
+      </div>`;
+  }
+
+  async function submitClaim(id) {
+    const description = $("desc-" + id).value;
+    try {
+      const data = await api(`/customer/api/warranties/${id}/claim`, {
+        method: "POST",
+        body: JSON.stringify({ description })
+      });
+      $("cmsg-" + id).innerHTML = `<div class="msg ok">${esc(data.message)}</div>`;
+      setTimeout(loadWarranties, 1500);
+    } catch (err) {
+      $("cmsg-" + id).innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+    }
+  }
+
+  loadWarranties();
+</script>
+</body>
+</html>
