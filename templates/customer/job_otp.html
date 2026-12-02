@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Job OTP</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .back { display: inline-block; margin-bottom: 8px; color: #0f4c81; font-weight: 600; text-decoration: none; font-size: 14px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 18px; margin-bottom: 14px; text-align: center; }
+  .title { font-weight: 700; font-size: 16px; }
+  .hint { font-size: 14px; color: #555; margin-top: 6px; }
+  .code { font-size: 36px; font-weight: 800; letter-spacing: 10px; color: #f26b1d; margin-top: 12px; }
+  .empty { text-align: center; color: #666; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/customer">← Back to My account</a>
+  <h1>Job OTP</h1>
+</header>
+
+<div class="wrap">
+  <div id="list"><div class="empty">Loading...</div></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function esc(text) {
+    const d = document.createElement("div");
+    d.textContent = text == null ? "" : String(text);
+    return d.innerHTML;
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("/customer/api/job-otps");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not load OTP");
+
+      if (!data.length) {
+        $("list").innerHTML = `<div class="empty">No OTP right now. When your technician arrives, the code will appear here.</div>`;
+        return;
+      }
+      $("list").innerHTML = data.map(j => `
+        <div class="card">
+          <div class="title">${esc(j.service_name)}</div>
+          <div class="hint">Share this code with your technician to start the job.</div>
+          <div class="code">${esc(j.otp_code)}</div>
+        </div>`).join("");
+    } catch (err) {
+      $("list").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    }
+  }
+
+  load();
+  setInterval(load, 15000);
+</script>
+</body>
+</html>
