@@ -1,29 +1,27 @@
 """
 routes/technician.py — backend for the technician dashboard.
 
-Register in app.py:
+Already registered in app.py:
     from routes.technician import technician_bp
     app.register_blueprint(technician_bp)
-    app.config["UPLOAD_DIR"] = os.path.join(app.root_path, "uploads", "technician_docs")
-    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
-ADAPT THESE 3 THINGS to your project:
-  1. get_db()            -> your function returning a mysql.connector connection
-  2. SESSION_* keys      -> whatever your login code stores in flask.session
-  3. users.name column   -> used for the greeting
+Still to check for your project:
+  1. SESSION_* keys      -> whatever your login code stores in flask.session
+  2. users.name lookup   -> used for the greeting (falls back to "Technician")
+  3. technician_* tables must exist in the Aiven database
 """
 import os, re, uuid
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from functools import wraps
 
-from flask import (Blueprint, Response, current_app, jsonify, redirect,
+from flask import (Blueprint, Response, current_app, g, jsonify, redirect,
                    render_template, request, send_from_directory, session)
 from werkzeug.utils import secure_filename
 
-from db import get_db  # <-- 1. CHANGE to your own import
+from database.connection import get_pool
 
-SESSION_USER_KEY = "user_id"   # <-- 2.
+SESSION_USER_KEY = "user_id"   # <-- 1.
 SESSION_ROLE_KEY = "role"
 
 COMMISSION_PCT = 15
@@ -37,7 +35,23 @@ technician_bp = Blueprint("technician", __name__)
 
 
 # ───────────────────────── db helpers ─────────────────────────
-# If get_db() is not request-scoped (flask.g / pool), close conn in `finally`.
+def get_db():
+    """One pooled connection per request; returned to the pool in the teardown below."""
+    conn = g.get("tech_db")
+    if conn is None:
+        conn = get_pool().get_connection()
+        g.tech_db = conn
+    return conn
+
+@technician_bp.teardown_app_request
+def _release_db(exc=None):
+    conn = g.pop("tech_db", None)
+    if conn is not None:
+        try:
+            conn.close()          # on a pooled connection this returns it to the pool
+        except Exception:
+            pass
+
 def rows(sql, args=()):
     cur = get_db().cursor(dictionary=True)
     try:
@@ -80,6 +94,16 @@ def run_many(sql, seq):
 # ───────────────────────── misc helpers ─────────────────────────
 def err(msg, code=400):
     return jsonify(error=msg), code
+
+def upload_root():
+    """Vercel's filesystem is read-only except /tmp (and /tmp is not persistent).
+    Move uploads to object storage (Vercel Blob / S3 / Cloudinary) for real use."""
+    cfg = current_app.config.get("UPLOAD_DIR")
+    if cfg:
+        return cfg
+    if os.environ.get("VERCEL"):
+        return "/tmp/technician_docs"
+    return os.path.join(current_app.root_path, "uploads", "technician_docs")
 
 def hhmm(v):
     if v is None:
@@ -142,7 +166,10 @@ def net(amount):
 
 # ───────────────────────── state (one call feeds the whole page) ─────────────────────────
 def build_state(tid):
-    user = one("SELECT name FROM users WHERE id=%s", (tid,)) or {}   # <-- 3.
+    try:
+        user = one("SELECT name FROM users WHERE id=%s", (tid,)) or {}   # <-- 2.
+    except Exception:
+        user = {}
     prof = ensure_profile(tid)
 
     hours = {d: {"on": d != "Sunday", "from": "09:00", "to": "18:00"} for d in DAYS}
@@ -297,7 +324,7 @@ def api_doc_upload(tid):
     if cur and cur["status"] == "approved":
         return err("This document is already approved", 409)
 
-    folder = os.path.join(current_app.config.get("UPLOAD_DIR", "uploads/technician_docs"), str(tid))
+    folder = os.path.join(upload_root(), str(tid))
     os.makedirs(folder, exist_ok=True)
     stored = f"{doc_type}_{uuid.uuid4().hex}.{ext}"
     f.save(os.path.join(folder, stored))
@@ -355,7 +382,7 @@ def admin_doc_file(tech_id, doc_type):
     d = one("SELECT stored_name FROM technician_documents WHERE technician_id=%s AND doc_type=%s", (tech_id, doc_type))
     if not d:
         return err("Not found", 404)
-    folder = os.path.abspath(os.path.join(current_app.config.get("UPLOAD_DIR", "uploads/technician_docs"), str(tech_id)))
+    folder = os.path.abspath(os.path.join(upload_root(), str(tech_id)))
     return send_from_directory(folder, d["stored_name"])
 
 @technician_bp.post("/api/admin/technician-documents/<int:tech_id>/<doc_type>/review")
