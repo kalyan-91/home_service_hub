@@ -221,7 +221,7 @@ def dashboard_page():
         return redirect("/login")
     if session.get(SESSION_ROLE_KEY) != "technician":
         return redirect("/")
-    return render_template("technician/dashboard.html")
+    return render_template("dashboards/technician_dashboard.html")
 
 @technician_bp.get("/api/technician/state")
 @technician_required
