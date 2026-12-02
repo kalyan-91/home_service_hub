@@ -22,6 +22,7 @@
       <a href="/services">Services</a>
       <a href="/technicians">Technicians</a>
       <a href="/technician/dashboard" aria-current="page">My dashboard</a>
+      <a href="/technician/remote" target="_blank" rel="noopener">Remote jobs</a>
       <a href="#" id="td-signout">Sign out</a>
     </nav>
   </div>
@@ -85,7 +86,19 @@
           <button class="td-btn td-btn-primary td-btn-sm" id="btn-add-slot" type="button">Add time slot</button>
         </header>
         <div class="td-week" id="week"></div>
-        <p class="td-empty" id="slots-empty" hidden>You have not set any availability. Add the days and hours you can take jobs.</p>
+             <!-- Jobs: remote verification and start -->
+      <section class="td-card td-card-orange td-wide" aria-labelledby="h-jobs">
+        <header class="td-card-head">
+          <h2 id="h-jobs">Jobs</h2>
+        </header>
+        <p style="margin:0 0 14px;color:#5b6470;font-size:14px;line-height:1.5">
+          Open your assigned jobs to navigate, check in on arrival, verify the person present, and start with the booking code.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="td-btn td-btn-primary" href="/technician/remote" target="_blank" rel="noopener">Remote jobs</a>
+          <a class="td-btn td-btn-line" href="/technician/jobs/start" target="_blank" rel="noopener">Start with OTP (normal bookings)</a>
+        </div>
+      </section>
       </section>
     </div>
   </div>
