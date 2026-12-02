@@ -191,13 +191,13 @@ def create_app():
             return jsonify({"error": "Please log in first"}), 401
         return render_template("booking/request_flow.html")
 
-   @app.route("/technician/dashboard")
-   def technician_dashboard_page():
-    try:
-        return render_template("dashboards/technician_dashboard.html")
-    except Exception:
-        import traceback
-        return "<pre>" + traceback.format_exc() + "</pre>", 500
+    @app.route("/technician/dashboard")
+    def technician_dashboard_page():
+        try:
+            return render_template("dashboards/technician_dashboard.html")
+        except Exception:
+            import traceback
+            return "<pre>" + traceback.format_exc() + "</pre>", 500
     @app.route("/technician/profile")
     def technician_profile_page():
         if "user_id" not in session or session.get("role") != "technician":
