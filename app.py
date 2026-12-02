@@ -1,3 +1,4 @@
+from routes.job_otp import job_otp_bp
 from routes.customer_warranty import customer_warranty_bp
 from routes.customer_changes import customer_changes_bp
 from routes.customer_search import customer_search_bp
@@ -246,6 +247,7 @@ def create_app():
     app.register_blueprint(price_estimator_bp)
     app.register_blueprint(customer_changes_bp)
     app.register_blueprint(customer_warranty_bp)
+    app.register_blueprint(job_otp_bp)
     return app
 
 
