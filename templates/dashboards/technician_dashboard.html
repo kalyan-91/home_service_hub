@@ -186,48 +186,43 @@ footer .wrap{display:flex;justify-content:space-between}
 <footer><div class="wrap"><span>HomeService OS · Better Services, Happier Homes</span><a href="/">home-service-hub-silk.vercel.app</a></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+
+
 <script>
 (function(){
 'use strict';
 /* ---------- helpers ---------- */
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-const addDays=(n)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const addDays=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
 const fmtDate=s=>new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const COMMISSION=15; // % platform commission
-const KEY='hsos_tech_dash_v1';
-let toastT;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
+let S=null, range='day', toastT;
+const net=a=>a*(1-(S?S.commission:15)/100);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
 
-/* ---------- state (localStorage now; swap save() for fetch to Flask later) ---------- */
-function seed(){
-  return {
-    name:'Technician', verified:'pending', online:false,
-    hours:Object.fromEntries(DAYS.map((d,i)=>[d,{on:i<6,from:'09:00',to:i==5?'14:00':'18:00'}])),
-    leaves:[],
-    requests:[
-      {id:1,service:'AC repair',customer:'Ravi Kumar',area:'Kurnool',date:addDays(0),time:'16:00',amount:850},
-      {id:2,service:'Plumbing',customer:'Lakshmi Devi',area:'Nandyal',date:addDays(1),time:'10:30',amount:600},
-      {id:3,service:'Electrical',customer:'Suresh Reddy',area:'Kurnool',date:addDays(2),time:'12:00',amount:700}],
-    schedule:[{id:90,service:'Appliance repair',customer:'Anitha',area:'Kurnool',date:addDays(0),time:'11:00',amount:500}],
-    history:[
-      {id:70,service:'Plumbing',customer:'Mohan',date:addDays(-1),amount:600,rating:5,review:'Quick and neat work.',paid:false},
-      {id:71,service:'AC repair',customer:'Farah',date:addDays(-2),amount:1200,rating:4,review:'Good, slightly late.',paid:false},
-      {id:72,service:'Electrical',customer:'Gopal',date:addDays(-4),amount:450,rating:5,review:'Fixed it in minutes.',paid:true},
-      {id:73,service:'Carpentry',customer:'Divya',date:addDays(-9),amount:1500,rating:5,review:'',paid:true},
-      {id:74,service:'Cleaning',customer:'Imran',date:addDays(-15),amount:900,rating:3,review:'Average.',paid:true}],
-    payouts:[{id:1,date:addDays(-3),amount:2300,ref:'UPI-48213'},{id:2,date:addDays(-17),amount:1900,ref:'UPI-47002'}],
-    bank:{holder:'',upi:'',acc:'',ifsc:''},
-    docs:{id:{label:'ID proof',status:'none'},address:{label:'Address proof',status:'none'},cert:{label:'Certificate',status:'none'}}
-  };
+/* ---------- API ---------- */
+async function api(url,o={}){
+  const opt={credentials:'same-origin',method:o.method||'GET'};
+  if(o.json!==undefined){opt.method=o.method||'POST';opt.headers={'Content-Type':'application/json'};opt.body=JSON.stringify(o.json)}
+  else if(o.body){opt.body=o.body}
+  const r=await fetch(url,opt);
+  let d=null;try{d=await r.json()}catch(e){}
+  if(r.status===401){location.href='/login';throw new Error('auth')}
+  if(!r.ok)throw new Error((d&&d.error)||'Request failed ('+r.status+')');
+  return d;
 }
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){S=seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const net=a=>a*(1-COMMISSION/100);
+async function load(withHours){
+  S=await api('/api/technician/state');
+  renderAll();renderLeaves();renderDocs();
+  if(withHours)renderHours();
+}
+async function act(fn,msg,withHours){
+  try{await fn();await load(withHours);if(msg)toast(msg)}
+  catch(e){if(e.message!=='auth')toast(e.message)}
+}
 
 /* ---------- tabs ---------- */
 $$('.tab').forEach(b=>b.onclick=()=>{
@@ -237,9 +232,10 @@ $$('.tab').forEach(b=>b.onclick=()=>{
 
 /* ---------- online switch ---------- */
 function toggleOnline(){
-  if(!S.online && S.verified!=='approved') toast('Heads up: customers can book you only after admin verification.');
-  S.online=!S.online;save();renderHead();renderHome();
-  toast(S.online?'You are online — requests can reach you':'You are offline');
+  if(!S)return;
+  const goingOnline=!S.online;
+  const msg=goingOnline?(S.verified!=='approved'?'You are online. Customers can book you only after admin verification.':'You are online. Requests can reach you.'):'You are offline';
+  act(()=>api('/api/technician/online',{json:{online:goingOnline}}),msg);
 }
 $('#onlineSw').onclick=toggleOnline;
 $('#onlineSw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOnline()}};
@@ -250,9 +246,7 @@ function renderHead(){
   $('#greet').textContent='Welcome back, '+S.name;
   const sw=$('#onlineSw');sw.classList.toggle('on',S.online);sw.setAttribute('aria-checked',S.online);
   $('#onlineTxt').textContent=S.online?'Online':'Offline';
-  const v=$('#verify'),all=Object.values(S.docs);
-  const st=all.every(d=>d.status==='approved')?'approved':all.some(d=>d.status==='rejected')?'rejected':all.some(d=>d.status==='pending')?'pending':'none';
-  S.verified=st;
+  const st=S.verified,v=$('#verify');
   v.className='badge '+(st==='approved'?'b-ok':st==='rejected'?'b-bad':'b-wait');
   v.textContent=st==='approved'?'Verified':st==='rejected'?'Action needed':st==='pending'?'Under review':'Not verified';
   $('#s-req').textContent=S.requests.length;$('#reqBadge').textContent=S.requests.length;
@@ -267,27 +261,25 @@ function renderHead(){
 /* ---------- dashboard ---------- */
 function renderHome(){
   $('#offNote').hidden=S.online;
-  const rl=$('#reqList');
-  rl.innerHTML=S.requests.length?S.requests.map(r=>`<div class="item"><div><strong>${esc(r.service)} · ${esc(r.customer)}</strong><small>${esc(r.area)} · ${fmtDate(r.date)}, ${esc(r.time)}</small></div>
+  $('#reqList').innerHTML=S.requests.length?S.requests.map(r=>`<div class="item"><div><strong>${esc(r.service)} · ${esc(r.customer)}</strong><small>${esc(r.area)} · ${fmtDate(r.date)}, ${esc(r.time)}</small></div>
     <div class="acts"><span class="amt">${inr(r.amount)}</span><button class="btn btn-g btn-sm" data-acc="${r.id}">Accept</button><button class="btn btn-r btn-sm" data-rej="${r.id}">Reject</button></div></div>`).join(''):'<p class="empty">No pending requests right now.</p>';
   $('#todayLbl').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
-  const td=S.schedule.filter(j=>j.date<=addDays(0)).sort((a,b)=>a.time.localeCompare(b.time));
-  const up=S.schedule.filter(j=>j.date>addDays(0)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  const row=j=>`<div class="item"><div><strong>${esc(j.time)} · ${esc(j.service)}</strong><small>${esc(j.customer)} · ${esc(j.area)}${j.date!==addDays(0)?' · '+fmtDate(j.date):''}</small></div>${j.date<=addDays(0)?`<button class="btn btn-p btn-sm" data-done="${j.id}">Mark done</button>`:'<small>Upcoming</small>'}</div>`;
+  const t0=addDays(0);
+  const td=S.schedule.filter(j=>j.date<=t0).sort((a,b)=>a.time.localeCompare(b.time));
+  const up=S.schedule.filter(j=>j.date>t0).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const row=j=>`<div class="item"><div><strong>${esc(j.time)} · ${esc(j.service)}</strong><small>${esc(j.customer)} · ${esc(j.area)}${j.date!==t0?' · '+fmtDate(j.date):''}</small></div>${j.date<=t0?`<button class="btn btn-p btn-sm" data-done="${j.id}">Mark done</button>`:'<small>Upcoming</small>'}</div>`;
   $('#schedList').innerHTML=(td.length?td.map(row).join(''):'<p class="empty">Nothing scheduled for today.</p>')+(up.length?'<p class="empty" style="margin-top:12px"><b>Upcoming</b></p>'+up.map(row).join(''):'');
   $('#histList').innerHTML=S.history.length?[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="item"><div><strong>${esc(h.service)} · ${esc(h.customer)}</strong><small>${fmtDate(h.date)}${h.review?' · “'+esc(h.review)+'”':''}</small></div><div class="acts"><span class="stars">${h.rating?'★'.repeat(h.rating)+'☆'.repeat(5-h.rating):'—'}</span><span class="amt">${inr(net(h.amount))}</span></div></div>`).join(''):'<p class="empty">Completed jobs will appear here.</p>';
   renderChart();
 }
 document.addEventListener('click',e=>{
+  if(!S)return;
   const t=e.target;
-  if(t.dataset.acc){const i=S.requests.findIndex(r=>r.id==t.dataset.acc);const [r]=S.requests.splice(i,1);S.schedule.push(r);toast('Job accepted and added to your schedule')}
-  else if(t.dataset.rej){if(!confirm('Reject this request?'))return;S.requests=S.requests.filter(r=>r.id!=t.dataset.rej);toast('Request rejected')}
-  else if(t.dataset.done){const i=S.schedule.findIndex(j=>j.id==t.dataset.done);const [j]=S.schedule.splice(i,1);S.history.push({id:j.id,service:j.service,customer:j.customer,date:iso(new Date()),amount:j.amount,rating:0,review:'',paid:false});toast('Job completed — earnings added')}
-  else return;
-  save();renderAll();
+  if(t.dataset.acc)act(()=>api('/api/technician/jobs/'+t.dataset.acc+'/accept',{json:{}}),'Job accepted and added to your schedule');
+  else if(t.dataset.rej){if(!confirm('Reject this request?'))return;act(()=>api('/api/technician/jobs/'+t.dataset.rej+'/reject',{json:{}}),'Request rejected')}
+  else if(t.dataset.done)act(()=>api('/api/technician/jobs/'+t.dataset.done+'/complete',{json:{}}),'Job completed. Earnings added.');
 });
-let range='day';
-$('#rangeSeg').onclick=e=>{if(!e.target.dataset.r)return;range=e.target.dataset.r;$$('#rangeSeg button').forEach(b=>b.classList.toggle('act',b===e.target));renderChart()};
+$('#rangeSeg').onclick=e=>{if(!e.target.dataset.r)return;range=e.target.dataset.r;$$('#rangeSeg button').forEach(b=>b.classList.toggle('act',b===e.target));if(S)renderChart()};
 function renderChart(){
   const buckets=[];
   if(range==='day')for(let i=6;i>=0;i--){const d=addDays(-i);buckets.push({l:new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short'}),f:h=>h.date===d})}
@@ -297,7 +289,7 @@ function renderChart(){
   const max=Math.max(...vals,1);
   $('#bars').innerHTML=vals.map(v=>`<div class="bar" style="height:${Math.max(v/max*100,3)}%"><span>${v?inr(v):''}</span></div>`).join('');
   $('#barLbl').innerHTML=buckets.map(b=>`<div>${b.l}</div>`).join('');
-  const jobs=S.history.filter(buckets.map(b=>b.f).reduce((f,g)=>h=>f(h)||g(h)));
+  const jobs=S.history.filter(h=>buckets.some(b=>b.f(h)));
   const tot=vals.reduce((a,b)=>a+b,0);
   $('#sm-total').textContent=inr(tot);$('#sm-jobs').textContent=jobs.length;$('#sm-avg').textContent=inr(jobs.length?tot/jobs.length:0);
 }
@@ -309,28 +301,29 @@ function renderHours(){
   <div class="dt"><input type="time" value="${h.from}" data-f="from" ${h.on?'':'disabled'}> to <input type="time" value="${h.to}" data-f="to" ${h.on?'':'disabled'}></div></div>`}).join('');
 }
 $('#hoursList').addEventListener('change',e=>{
-  const row=e.target.closest('.day');if(!row)return;const h=S.hours[row.dataset.day],f=e.target.dataset.f;
+  const row=e.target.closest('.day');if(!row||!S)return;
+  const h=S.hours[row.dataset.day],f=e.target.dataset.f;
   h[f]=f==='on'?e.target.checked:e.target.value;
-  if(f==='on'){row.classList.toggle('off',!h.on);$$('input[type=time]',row)}
-  row.querySelectorAll('input[type=time]').forEach(i=>i.disabled=!h.on);
+  row.classList.toggle('off',!h.on);
+  $$('input[type=time]',row).forEach(i=>i.disabled=!h.on);
 });
 $('#saveHours').onclick=()=>{
+  if(!S)return;
   for(const d of DAYS){const h=S.hours[d];if(h.on&&h.from>=h.to){toast(d+': end time must be after start time');return}}
-  save();toast('Working hours saved');
+  act(()=>api('/api/technician/hours',{method:'PUT',json:{hours:S.hours}}),'Working hours saved',true);
 };
 $('#addLeave').onclick=()=>{
   const f=$('#lvFrom').value,t=$('#lvTo').value||f;
   if(!f)return toast('Pick a start date');
   if(t<f)return toast('End date is before start date');
   if(f<addDays(0))return toast('You can only block today or future dates');
-  S.leaves.push({id:Date.now(),from:f,to:t,why:$('#lvWhy').value.trim()||'Leave'});
-  S.leaves.sort((a,b)=>a.from.localeCompare(b.from));
-  $('#lvFrom').value=$('#lvTo').value=$('#lvWhy').value='';save();renderLeaves();toast('Dates blocked');
+  const why=$('#lvWhy').value.trim()||'Leave';
+  act(async()=>{await api('/api/technician/leaves',{json:{from:f,to:t,why}});$('#lvFrom').value=$('#lvTo').value=$('#lvWhy').value=''},'Dates blocked');
 };
 function renderLeaves(){
   $('#leaveList').innerHTML=S.leaves.length?S.leaves.map(l=>`<div class="item"><div><strong>${fmtDate(l.from)}${l.to!==l.from?' – '+fmtDate(l.to):''}</strong><small>${esc(l.why)}</small></div><button class="btn btn-l btn-sm" data-lv="${l.id}">Remove</button></div>`).join(''):'<p class="empty">No blocked dates.</p>';
 }
-$('#leaveList').onclick=e=>{if(e.target.dataset.lv){S.leaves=S.leaves.filter(l=>l.id!=e.target.dataset.lv);save();renderLeaves()}};
+$('#leaveList').onclick=e=>{if(e.target.dataset.lv)act(()=>api('/api/technician/leaves/'+e.target.dataset.lv,{method:'DELETE'}),'Removed')};
 ['#lvFrom','#lvTo'].forEach(s=>$(s).min=addDays(0));
 
 /* ---------- verification & documents ---------- */
@@ -339,7 +332,7 @@ function renderDocs(){
   $('#docGrid').innerHTML=Object.entries(S.docs).map(([k,d])=>{
     const cls=d.status==='approved'?'b-ok':d.status==='rejected'?'b-bad':'b-wait';
     const txt={none:'Not uploaded',pending:'Pending review',approved:'Approved',rejected:'Rejected'}[d.status];
-    return `<div class="doc"><h3>${d.label}</h3><span class="badge ${cls}" style="align-self:flex-start">${txt}</span>
+    return `<div class="doc"><h3>${esc(d.label)}</h3><span class="badge ${cls}" style="align-self:flex-start">${txt}</span>
     ${d.file?`<small>📎 ${esc(d.file)}</small>`:''}${d.comment?`<div class="cm"><b>Admin:</b> ${esc(d.comment)}</div>`:''}
     <input type="file" accept=".pdf,.jpg,.jpeg,.png" data-up="${k}" ${d.status==='approved'?'disabled':''}></div>`}).join('');
   const a=k=>S.docs[k].status==='approved';
@@ -350,38 +343,35 @@ $('#docGrid').addEventListener('change',e=>{
   const k=e.target.dataset.up,f=e.target.files&&e.target.files[0];if(!k||!f)return;
   if(!OK.includes(f.type)){e.target.value='';return toast('Only PDF, JPG or PNG files allowed')}
   if(f.size>MAX){e.target.value='';return toast('File is larger than 5 MB')}
-  /* Real upload: const fd=new FormData();fd.append('file',f);fd.append('type',k);fetch('/api/technician/documents',{method:'POST',body:fd}) */
-  S.docs[k]={...S.docs[k],status:'pending',file:f.name,comment:''};
-  save();renderDocs();renderHead();toast('Uploaded — waiting for admin review');
+  const fd=new FormData();fd.append('doc_type',k);fd.append('file',f);
+  act(()=>api('/api/technician/documents',{method:'POST',body:fd}),'Uploaded. Waiting for admin review.');
 });
 
 /* ---------- earnings & payouts ---------- */
 function renderEarn(){
   const paid=S.history.filter(h=>h.paid).reduce((a,h)=>a+net(h.amount),0);
   const pend=S.history.filter(h=>!h.paid).reduce((a,h)=>a+net(h.amount),0);
-  const comm=S.history.reduce((a,h)=>a+h.amount*COMMISSION/100,0);
-  $('#e-paid').textContent=inr(paid);$('#e-pend').textContent=inr(pend);$('#e-comm').textContent=inr(comm);$('#commPct').textContent=COMMISSION;
-  $('#jobEarn').innerHTML=S.history.length?[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="item"><div><strong>${esc(h.service)}</strong><small>${fmtDate(h.date)} · Gross ${inr(h.amount)} − ${COMMISSION}%</small></div><div class="acts"><span class="amt">${inr(net(h.amount))}</span><span class="badge ${h.paid?'b-ok':'b-wait'}">${h.paid?'Paid':'Pending'}</span></div></div>`).join(''):'<p class="empty">No earnings yet.</p>';
-  $('#payList').innerHTML=S.payouts.length?[...S.payouts].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="item"><div><strong>${inr(p.amount)}</strong><small>${fmtDate(p.date)} · ${esc(p.ref)}</small></div><button class="btn btn-l btn-sm" data-stmt="${p.id}">Statement</button></div>`).join(''):'<p class="empty">No payouts yet.</p>';
-  const f=$('#bankForm');Object.keys(S.bank).forEach(k=>f.elements[k].value=S.bank[k]);
+  const comm=S.history.reduce((a,h)=>a+h.amount*S.commission/100,0);
+  $('#e-paid').textContent=inr(paid);$('#e-pend').textContent=inr(pend);$('#e-comm').textContent=inr(comm);$('#commPct').textContent=S.commission;
+  $('#jobEarn').innerHTML=S.history.length?[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="item"><div><strong>${esc(h.service)}</strong><small>${fmtDate(h.date)} · Gross ${inr(h.amount)} − ${S.commission}%</small></div><div class="acts"><span class="amt">${inr(net(h.amount))}</span><span class="badge ${h.paid?'b-ok':'b-wait'}">${h.paid?'Paid':'Pending'}</span></div></div>`).join(''):'<p class="empty">No earnings yet.</p>';
+  $('#payList').innerHTML=S.payouts.length?S.payouts.map(p=>`<div class="item"><div><strong>${inr(p.amount)}</strong><small>${fmtDate(p.date)} · ${esc(p.ref)}</small></div><button class="btn btn-l btn-sm" data-stmt="${p.id}">Statement</button></div>`).join(''):'<p class="empty">No payouts yet.</p>';
+  const f=$('#bankForm');
+  f.holder.value=S.bank.holder;f.upi.value=S.bank.upi;f.ifsc.value=S.bank.ifsc;
+  f.acc.value='';f.acc.placeholder=S.bank.acc_masked||'';
 }
-$('#payList').onclick=e=>{
-  const p=S.payouts.find(x=>x.id==e.target.dataset.stmt);if(!p)return;
-  const txt=`HomeService OS — Payout statement\nReference: ${p.ref}\nDate: ${p.date}\nAmount: ${inr(p.amount)}\nCommission rate: ${COMMISSION}%\n`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='payout-'+p.ref+'.txt';a.click();URL.revokeObjectURL(a.href);
-};
+$('#payList').onclick=e=>{if(e.target.dataset.stmt)location.href='/api/technician/payouts/'+e.target.dataset.stmt+'/statement'};
 $('#bankForm').onsubmit=e=>{
-  e.preventDefault();const f=e.target;
-  if(!f.upi.value.trim()&&!f.acc.value.trim())return toast('Enter a UPI ID or bank account');
-  S.bank={holder:f.holder.value.trim(),upi:f.upi.value.trim(),acc:f.acc.value.trim(),ifsc:f.ifsc.value.trim().toUpperCase()};
-  save();toast('Payout details saved');
+  e.preventDefault();if(!S)return;const f=e.target;
+  const body={holder:f.holder.value.trim(),upi:f.upi.value.trim(),acc:f.acc.value.trim(),ifsc:f.ifsc.value.trim().toUpperCase()};
+  if(!body.upi&&!body.acc&&!S.bank.acc_masked)return toast('Enter a UPI ID or bank account');
+  act(()=>api('/api/technician/bank',{method:'PUT',json:body}),'Payout details saved');
 };
 
 /* ---------- init ---------- */
-function renderAll(){renderHead();renderHome();renderEarn();}
+function renderAll(){renderHead();renderHome();renderEarn()}
 $('#signout').onclick=e=>{e.preventDefault();if(confirm('Sign out?'))location.href='/logout'};
-renderHours();renderLeaves();renderDocs();renderAll();
+load(true).catch(e=>{if(e.message!=='auth')toast('Could not load your data: '+e.message)});
 })();
 </script>
-</body>
-</html>
+
+ 
