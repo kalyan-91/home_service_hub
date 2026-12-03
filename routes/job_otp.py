@@ -144,6 +144,27 @@ def start_job(booking_id):
     return jsonify({"ok": True, "message": "Job started"})
 
 
+@job_otp_bp.route("/technician/api/bookings/<int:booking_id>/complete", methods=["POST"])
+def complete_job(booking_id):
+    """Technician marks an In Progress job as finished."""
+    tech_id = _technician()
+    if not tech_id:
+        return jsonify({"error": "Please log in as a technician first"}), 401
+
+    booking = run_query(
+        "SELECT booking_id, status FROM bookings WHERE booking_id = %s AND technician_id = %s",
+        (booking_id, tech_id), fetch_one=True
+    )
+    if not booking:
+        return jsonify({"error": "Job not found"}), 404
+    if booking["status"] != "In Progress":
+        return jsonify({"error": "Only a job that is In Progress can be completed"}), 400
+
+    run_query("UPDATE bookings SET status = 'Completed' WHERE booking_id = %s", (booking_id,), commit=True)
+    _history(booking_id, "Completed", "Job marked completed by technician", tech_id)
+    return jsonify({"ok": True, "message": "Job completed"})
+
+
 # ---------------------------------------------------------------
 # Customer API
 # ---------------------------------------------------------------
