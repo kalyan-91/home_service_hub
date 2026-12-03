@@ -2,45 +2,110 @@
 
 {% block title %}Payments{% endblock %}
 
+{% block head %}
+<style>
+[hidden] { display: none !important; }
+
+.pay { --navy: #14283a; --orange: #e07b39; --green: #2f8f5b; --red: #b42318; --blue: #0f4c81;
+       --muted: #5b6470; --line: #eadfc6; --paper: #fffdf8;
+       max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; color: var(--navy); }
+
+/* header */
+.pay .page-header { margin: 0 0 22px; padding: 0 0 0 16px; border-left: 4px solid var(--orange); }
+.pay .page-header h1 { margin: 0; font-size: 1.9rem; font-weight: 800; }
+.pay .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+/* message banner */
+.pay .alert { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600;
+              color: #a12a1b; background: #fde8e4; border: 1px solid #f5c2b9; }
+
+/* totals: one wide figure for money in, three smaller ones beside it */
+.pay .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.pay .summary-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--paper);
+                     border: 1px solid var(--line); border-radius: 16px; }
+.pay .summary-card:first-child { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pay .summary-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pay .summary-card:first-child .summary-label { color: #b9c4d0; }
+.pay .summary-value { font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pay .summary-card:nth-child(2) .summary-value { color: #9a6a00; }
+.pay .summary-card:nth-child(3) .summary-value { color: var(--blue); }
+@media (max-width: 800px) { .pay .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* filters */
+.pay .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pay .chip { padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--navy); background: var(--paper);
+             border: 1.5px solid #dccfb3; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.pay .chip:hover { border-color: var(--orange); }
+.pay .chip:focus-visible { outline: 3px solid rgba(224, 123, 57, .4); outline-offset: 2px; }
+.pay .chip.is-active { color: #fff; background: var(--orange); border-color: var(--orange); }
+
+/* list / table */
+.pay #payments-table { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; overflow-x: auto; }
+.pay #payments-table > .muted, .pay #payments-table > p { margin: 0; padding: 36px 20px; text-align: center; color: var(--muted); font-size: 15px; }
+.pay #payments-table a { color: var(--blue); font-weight: 600; }
+.pay #payments-table table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.pay #payments-table th { padding: 14px 18px; text-align: left; font-size: 13px; font-weight: 700; color: var(--muted);
+                          background: #faf4e4; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pay #payments-table td { padding: 14px 18px; border-bottom: 1px solid #f1e8d3; vertical-align: middle; }
+.pay #payments-table tr:last-child td { border-bottom: 0; }
+.pay #payments-table tbody tr:hover { background: #fffaf0; }
+
+/* status badges (works for common class names and for plain text spans) */
+.pay .badge, .pay .status, .pay .pill, .pay [class*="status-"] {
+  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  color: #7a5200; background: #fbf0cf; }
+.pay .badge-successful, .pay .status-successful, .pay .successful, .pay .is-successful { color: #1f6b43; background: #e3f5ea; }
+.pay .badge-failed, .pay .status-failed, .pay .failed, .pay .is-failed { color: #a12a1b; background: #fde8e4; }
+.pay .badge-refunded, .pay .status-refunded, .pay .refunded, .pay .is-refunded { color: #0b3d6b; background: #e1edf8; }
+
+@media (max-width: 560px) {
+  .pay { padding: 20px 14px 48px; }
+  .pay #payments-table th, .pay #payments-table td { padding: 12px 12px; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<section class="page-header">
-  <h1>Payments</h1>
-  <p>Your payments for completed services.</p>
-</section>
+<main class="pay">
+  <section class="page-header">
+    <h1>Payments</h1>
+    <p>Your payments for completed services.</p>
+  </section>
 
-<div id="payments-message" class="alert" role="status" hidden></div>
+  <div id="payments-message" class="alert" role="status" hidden></div>
 
-<div id="payments-root" data-customer-id="{{ current_user_id or '' }}">
+  <div id="payments-root" data-customer-id="{{ current_user_id or '' }}">
 
-  <div class="summary-grid" id="payment-summary" hidden>
-    <div class="summary-card">
-      <span class="summary-label">Total paid</span>
-      <span class="summary-value" id="sum-paid">₹0</span>
+    <div class="summary-grid" id="payment-summary" hidden>
+      <div class="summary-card">
+        <span class="summary-label">Total paid</span>
+        <span class="summary-value" id="sum-paid">₹0</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Waiting for payment</span>
+        <span class="summary-value" id="sum-pending">₹0</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Refunded</span>
+        <span class="summary-value" id="sum-refunded">₹0</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Payments</span>
+        <span class="summary-value" id="sum-count">0</span>
+      </div>
     </div>
-    <div class="summary-card">
-      <span class="summary-label">Waiting for payment</span>
-      <span class="summary-value" id="sum-pending">₹0</span>
+
+    <div class="filter-bar" id="status-filters" role="group" aria-label="Filter by status" hidden>
+      <button type="button" class="chip is-active" data-status="">All</button>
+      <button type="button" class="chip" data-status="Pending">Pending</button>
+      <button type="button" class="chip" data-status="Successful">Successful</button>
+      <button type="button" class="chip" data-status="Failed">Failed</button>
+      <button type="button" class="chip" data-status="Refunded">Refunded</button>
     </div>
-    <div class="summary-card">
-      <span class="summary-label">Refunded</span>
-      <span class="summary-value" id="sum-refunded">₹0</span>
-    </div>
-    <div class="summary-card">
-      <span class="summary-label">Payments</span>
-      <span class="summary-value" id="sum-count">0</span>
-    </div>
+
+    <div id="payments-table"><p class="muted">Loading payments…</p></div>
   </div>
-
-  <div class="filter-bar" id="status-filters" role="group" aria-label="Filter by status" hidden>
-    <button type="button" class="chip is-active" data-status="">All</button>
-    <button type="button" class="chip" data-status="Pending">Pending</button>
-    <button type="button" class="chip" data-status="Successful">Successful</button>
-    <button type="button" class="chip" data-status="Failed">Failed</button>
-    <button type="button" class="chip" data-status="Refunded">Refunded</button>
-  </div>
-
-  <div id="payments-table"><p class="muted">Loading payments…</p></div>
-</div>
+</main>
 {% endblock %}
 
 {% block scripts %}
