@@ -10,18 +10,18 @@
        --muted: #5b6470; --line: #eadfc6; --paper: #fffdf8;
        max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; color: var(--navy);
        min-height: calc(100vh - 170px); box-sizing: border-box; }
+.pay button { font-family: inherit; }
 
 /* header */
 .pay .page-header { margin: 0 0 22px; padding: 0 0 0 16px; border-left: 4px solid var(--orange); }
 .pay .page-header h1 { margin: 0; font-size: 1.9rem; font-weight: 800; }
 .pay .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 
-/* message banner */
 .pay .alert { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600;
               color: #a12a1b; background: #fde8e4; border: 1px solid #f5c2b9; }
 
-/* totals: one wide figure for money in, three smaller ones beside it */
-.pay .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+/* totals */
+.pay .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 26px; }
 .pay .summary-card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--paper);
                      border: 1px solid var(--line); border-radius: 16px; }
 .pay .summary-card:first-child { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -32,37 +32,105 @@
 .pay .summary-card:nth-child(3) .summary-value { color: var(--blue); }
 @media (max-width: 800px) { .pay .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+.pay h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 800; }
+
+/* amounts due */
+.pay .due-section { margin-bottom: 30px; }
+.pay .due-list { display: grid; gap: 12px; }
+.pay .due-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px;
+                 background: #fff7ea; border: 1.5px solid #f0cf9a; border-radius: 16px; }
+.pay .due-card strong { display: block; font-size: 16px; }
+.pay .due-card small { color: var(--muted); font-size: 13.5px; }
+.pay .due-amt { margin-right: 6px; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.pay .due-right { display: flex; align-items: center; gap: 14px; }
+.pay .btn { padding: 12px 22px; font-size: 15px; font-weight: 700; color: #fff; border: 0; border-radius: 12px; cursor: pointer;
+            background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); box-shadow: 0 8px 18px rgba(224, 123, 57, .3);
+            transition: transform .15s ease; }
+.pay .btn:hover:not(:disabled) { transform: translateY(-2px); }
+.pay .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.pay .btn:focus-visible, .pay .chip:focus-visible, .pay .method:focus-visible { outline: 3px solid rgba(224, 123, 57, .45); outline-offset: 2px; }
+@media (max-width: 560px) { .pay .due-card { flex-direction: column; align-items: stretch; } .pay .due-right { justify-content: space-between; } }
+
 /* filters */
-.pay .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-.pay .chip { padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--navy); background: var(--paper);
+.pay .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pay .chip { padding: 8px 16px; font-size: 14px; font-weight: 600; color: var(--navy); background: var(--paper);
              border: 1.5px solid #dccfb3; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .pay .chip:hover { border-color: var(--orange); }
-.pay .chip:focus-visible { outline: 3px solid rgba(224, 123, 57, .4); outline-offset: 2px; }
 .pay .chip.is-active { color: #fff; background: var(--orange); border-color: var(--orange); }
 
-/* list / table */
-.pay #payments-table { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; overflow-x: auto; }
-.pay #payments-table > .muted, .pay #payments-table > p { margin: 0; padding: 36px 20px; text-align: center; color: var(--muted); font-size: 15px; }
-.pay #payments-table a { color: var(--blue); font-weight: 600; }
-.pay #payments-table table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.pay #payments-table th { padding: 14px 18px; text-align: left; font-size: 13px; font-weight: 700; color: var(--muted);
-                          background: #faf4e4; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.pay #payments-table td { padding: 14px 18px; border-bottom: 1px solid #f1e8d3; vertical-align: middle; }
-.pay #payments-table tr:last-child td { border-bottom: 0; }
-.pay #payments-table tbody tr:hover { background: #fffaf0; }
+/* history */
+.pay .history { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.pay .history .muted { margin: 0; padding: 36px 20px; text-align: center; color: var(--muted); font-size: 15px; }
+.pay .history a { color: var(--blue); font-weight: 700; }
+.pay .row { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid #f1e8d3; }
+.pay .row:last-child { border-bottom: 0; }
+.pay .row-ico { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-weight: 800; color: #fff; background: var(--navy); }
+.pay .row-main { flex: 1; min-width: 0; }
+.pay .row-main strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay .row-main small { color: var(--muted); font-size: 13px; }
+.pay .row-end { text-align: right; }
+.pay .row-end b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.pay .badge { display: inline-block; margin-top: 4px; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #7a5200; background: #fbf0cf; }
+.pay .badge.s-successful { color: #1f6b43; background: #e3f5ea; }
+.pay .badge.s-failed { color: #a12a1b; background: #fde8e4; }
+.pay .badge.s-refunded { color: #0b3d6b; background: #e1edf8; }
 
-/* status badges (works for common class names and for plain text spans) */
-.pay .badge, .pay .status, .pay .pill, .pay [class*="status-"] {
-  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
-  color: #7a5200; background: #fbf0cf; }
-.pay .badge-successful, .pay .status-successful, .pay .successful, .pay .is-successful { color: #1f6b43; background: #e3f5ea; }
-.pay .badge-failed, .pay .status-failed, .pay .failed, .pay .is-failed { color: #a12a1b; background: #fde8e4; }
-.pay .badge-refunded, .pay .status-refunded, .pay .refunded, .pay .is-refunded { color: #0b3d6b; background: #e1edf8; }
+/* checkout sheet */
+.sheet-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
+              background: rgba(20, 40, 58, .6); }
+.sheet { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; color: #14283a; background: #fffdf8; border-radius: 24px;
+         box-shadow: 0 24px 60px rgba(0, 0, 0, .35); font-family: "Inter", system-ui, sans-serif; animation: sheetIn .25s ease-out; }
+@keyframes sheetIn { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet button { font-family: inherit; }
+.sh-top { padding: 22px 24px 18px; color: #fff; background: #14283a; border-radius: 24px 24px 0 0; position: relative; }
+.sh-top small { display: block; color: #b9c4d0; font-size: 13.5px; }
+.sh-amt { margin-top: 6px; font-size: 2.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sh-x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; font-size: 20px; line-height: 1; color: #fff; background: rgba(255, 255, 255, .12); border: 0; border-radius: 50%; cursor: pointer; }
+.sh-body { padding: 18px 20px 22px; }
+.sh-body h3 { margin: 0 4px 10px; font-size: 13.5px; font-weight: 700; color: #5b6470; }
+.method { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 12px 14px; text-align: left; color: #14283a;
+          background: #fff; border: 1.5px solid #eadfc6; border-radius: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+.method:hover { border-color: #e07b39; }
+.method.on { border-color: #e07b39; background: #fff7ea; }
+.m-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 17px; font-weight: 800; color: #fff; }
+.m-txt { flex: 1; }
+.m-txt b { display: block; font-size: 15px; }
+.m-txt small { font-size: 12.5px; color: #5b6470; }
+.m-dot { flex: none; width: 20px; height: 20px; border: 2px solid #cdbf9f; border-radius: 50%; }
+.method.on .m-dot { border: 6px solid #e07b39; }
+.upi-in { display: block; width: 100%; box-sizing: border-box; margin: 2px 0 10px; padding: 12px 14px; font: inherit; font-size: 15px; color: #14283a;
+          background: #fff; border: 1.5px solid #dccfb3; border-radius: 12px; outline: none; }
+.upi-in:focus { border-color: #e07b39; box-shadow: 0 0 0 4px rgba(224, 123, 57, .18); }
+.sh-err { margin: 6px 4px 0; font-size: 13.5px; font-weight: 600; color: #b42318; }
+.sh-pay { display: block; width: 100%; margin-top: 14px; padding: 15px; font-size: 16px; font-weight: 800; color: #fff; border: 0; border-radius: 14px; cursor: pointer;
+          background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); }
+.sh-pay:disabled { opacity: .5; cursor: not-allowed; }
+.sh-note { margin: 12px 4px 0; font-size: 12.5px; text-align: center; color: #5b6470; }
+
+.sh-center { padding: 44px 24px 34px; text-align: center; }
+.spin { width: 54px; height: 54px; margin: 0 auto 18px; border: 5px solid #f1e8d3; border-top-color: #e07b39; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tick { display: block; width: 76px; height: 76px; margin: 0 auto 16px; }
+.tick circle { fill: #2f8f5b; }
+.tick path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s .15s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.cross { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 16px; font-size: 38px; font-weight: 800; color: #fff; background: #b42318; border-radius: 50%; }
+.wait { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 16px; font-size: 34px; color: #fff; background: #e8b630; border-radius: 50%; }
+.sh-center h3 { margin: 0; font-size: 1.3rem; font-weight: 800; }
+.sh-center p { margin: 6px 0 0; font-size: 14.5px; color: #5b6470; }
+.sh-big { margin: 10px 0 !important; font-size: 2rem !important; font-weight: 800; color: #14283a !important; }
+.recv { margin: 18px 0 4px; padding: 6px 16px; text-align: left; background: #fff; border: 1px solid #eadfc6; border-radius: 14px; }
+.recv div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 14px; border-bottom: 1px solid #f1e8d3; }
+.recv div:last-child { border-bottom: 0; }
+.recv span { color: #5b6470; }
+.recv b { text-align: right; }
 
 @media (max-width: 560px) {
   .pay { padding: 20px 14px 48px; }
-  .pay #payments-table th, .pay #payments-table td { padding: 12px 12px; }
+  .sheet-back { align-items: flex-end; padding: 0; }
+  .sheet { width: 100%; border-radius: 24px 24px 0 0; max-height: 92vh; }
 }
+@media (prefers-reduced-motion: reduce) { .sheet, .spin, .tick path { animation: none; stroke-dashoffset: 0; } }
 </style>
 {% endblock %}
 
@@ -70,33 +138,27 @@
 <main class="pay">
   <section class="page-header">
     <h1>Payments</h1>
-    <p>Your payments for completed services.</p>
+    <p>Pay for completed services and see your payment history.</p>
   </section>
 
   <div id="payments-message" class="alert" role="status" hidden></div>
 
   <div id="payments-root" data-customer-id="{{ current_user_id or '' }}">
 
-    <div class="summary-grid" id="payment-summary" hidden>
-      <div class="summary-card">
-        <span class="summary-label">Total paid</span>
-        <span class="summary-value" id="sum-paid">₹0</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Waiting for payment</span>
-        <span class="summary-value" id="sum-pending">₹0</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Refunded</span>
-        <span class="summary-value" id="sum-refunded">₹0</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Payments</span>
-        <span class="summary-value" id="sum-count">0</span>
-      </div>
+    <div class="summary-grid" id="payment-summary">
+      <div class="summary-card"><span class="summary-label">Total paid</span><span class="summary-value" id="sum-paid">₹0</span></div>
+      <div class="summary-card"><span class="summary-label">Waiting for payment</span><span class="summary-value" id="sum-pending">₹0</span></div>
+      <div class="summary-card"><span class="summary-label">Refunded</span><span class="summary-value" id="sum-refunded">₹0</span></div>
+      <div class="summary-card"><span class="summary-label">Payments</span><span class="summary-value" id="sum-count">0</span></div>
     </div>
 
-    <div class="filter-bar" id="status-filters" role="group" aria-label="Filter by status" hidden>
+    <section class="due-section" id="due-section" hidden>
+      <h2>Ready to pay</h2>
+      <div class="due-list" id="due-list"></div>
+    </section>
+
+    <h2>History</h2>
+    <div class="filter-bar" id="status-filters" role="group" aria-label="Filter by status">
       <button type="button" class="chip is-active" data-status="">All</button>
       <button type="button" class="chip" data-status="Pending">Pending</button>
       <button type="button" class="chip" data-status="Successful">Successful</button>
@@ -104,12 +166,227 @@
       <button type="button" class="chip" data-status="Refunded">Refunded</button>
     </div>
 
-    <div id="payments-table"><p class="muted">Loading payments…</p></div>
+    <div class="history" id="payments-table"><p class="muted">Loading payments…</p></div>
   </div>
 </main>
+
+<div class="sheet-back" id="sheet-back" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Checkout"></div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/api.js') }}"></script>
-<script src="{{ url_for('static', filename='js/payments.js') }}"></script>
+{% raw %}
+<script>
+(function () {
+  // Set to true if your payments.payment_method column is plain text and you want
+  // "PhonePe" / "Google Pay" saved instead of just "UPI". Leave false if it is an ENUM.
+  var SAVE_APP_NAME = false;
+
+  var CUSTOMER_ID = document.getElementById("payments-root").dataset.customerId;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { payments: [], bookings: [], filter: "", due: [] };
+  var sheet = { booking: null, method: null, busy: false };
+
+  var METHODS = [
+    { id: "phonepe", name: "PhonePe",    sub: "Pay with your PhonePe UPI",  color: "#5f259f", letter: "Pe", kind: "UPI" },
+    { id: "gpay",    name: "Google Pay", sub: "Pay with your Google Pay UPI", color: "#1a73e8", letter: "G",  kind: "UPI" },
+    { id: "paytm",   name: "Paytm",      sub: "Pay with your Paytm UPI",     color: "#00a6d6", letter: "Pt", kind: "UPI" },
+    { id: "upi",     name: "Other UPI ID", sub: "Enter any UPI ID",          color: "#2f8f5b", letter: "@",  kind: "UPI" },
+    { id: "cash",    name: "Cash",       sub: "Pay the technician in cash",  color: "#8a6d3b", letter: "₹",  kind: "Cash" }
+  ];
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function money(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+  function when(v) {
+    var d = new Date(v);
+    return isNaN(d) ? "" : d.toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function day(v) {
+    var d = new Date(v);
+    return isNaN(d) ? String(v || "") : d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  }
+  function getJSON(url, opts) {
+    var o = Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, opts || {});
+    return fetch(url, o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || "Something went wrong");
+        return j;
+      });
+    });
+  }
+  function banner(msg) { var b = $("payments-message"); b.textContent = msg || ""; b.hidden = !msg; }
+  function bookingOf(id) { return state.bookings.filter(function (b) { return b.booking_id === id; })[0]; }
+
+  // ------------------------------------------------------------ page
+  function load() {
+    var p = getJSON("/api/payments/customer/" + CUSTOMER_ID);
+    var b = getJSON("/customer/api/my-bookings");
+    return Promise.all([p.catch(function (e) { return { err: e }; }), b.catch(function () { return []; })]).then(function (res) {
+      if (res[0] && res[0].err) { banner(res[0].err.message); state.payments = []; } else { banner(""); state.payments = res[0]; }
+      state.bookings = Array.isArray(res[1]) ? res[1] : [];
+      compute();
+      render();
+    });
+  }
+
+  function compute() {
+    var latest = {};
+    state.payments.forEach(function (p) { if (!(p.booking_id in latest)) latest[p.booking_id] = p; });
+    state.due = state.bookings.filter(function (b) {
+      var p = latest[b.booking_id];
+      return b.status === "Completed" && !(p && (p.status === "Successful" || p.status === "Refunded"));
+    });
+  }
+
+  function render() {
+    var paid = 0, refunded = 0, waiting = 0;
+    state.payments.forEach(function (p) {
+      if (p.status === "Successful") paid += Number(p.amount);
+      if (p.status === "Refunded") refunded += Number(p.amount);
+    });
+    state.due.forEach(function (b) { waiting += Number(b.service_cost || 0); });
+    $("sum-paid").textContent = money(paid);
+    $("sum-pending").textContent = money(waiting);
+    $("sum-refunded").textContent = money(refunded);
+    $("sum-count").textContent = state.payments.length;
+
+    $("due-section").hidden = !state.due.length;
+    $("due-list").innerHTML = state.due.map(function (b) {
+      return '<div class="due-card"><div><strong>' + esc(b.service_name) + '</strong><small>Booking #' + esc(b.booking_id) + " · " + esc(day(b.booking_date)) + '</small></div>' +
+        '<div class="due-right"><span class="due-amt">' + money(b.service_cost) + '</span>' +
+        '<button type="button" class="btn" data-pay="' + esc(b.booking_id) + '">Pay now</button></div></div>';
+    }).join("");
+
+    var rows = state.payments.filter(function (p) { return !state.filter || p.status === state.filter; });
+    var box = $("payments-table");
+    if (!rows.length) {
+      box.innerHTML = '<p class="muted">' + (state.payments.length
+        ? "No " + esc(state.filter.toLowerCase()) + " payments."
+        : 'No payments yet. A payment appears here once a service is completed. <a href="/services">Browse services</a>') + "</p>";
+      return;
+    }
+    box.innerHTML = rows.map(function (p) {
+      var b = bookingOf(p.booking_id);
+      var m = String(p.payment_method || "");
+      var s = String(p.status || "");
+      return '<div class="row"><span class="row-ico">' + esc((m.charAt(0) || "₹").toUpperCase()) + '</span>' +
+        '<div class="row-main"><strong>' + esc(b ? b.service_name : "Booking #" + p.booking_id) + '</strong><small>' + esc(m) + " · " + esc(when(p.payment_date)) + '</small></div>' +
+        '<div class="row-end"><b>' + money(p.amount) + '</b><span class="badge s-' + esc(s.toLowerCase()) + '">' + esc(s) + "</span></div></div>";
+    }).join("");
+  }
+
+  $("status-filters").addEventListener("click", function (e) {
+    var c = e.target.closest(".chip");
+    if (!c) return;
+    state.filter = c.dataset.status;
+    Array.prototype.forEach.call(document.querySelectorAll("#status-filters .chip"), function (x) { x.classList.toggle("is-active", x === c); });
+    render();
+  });
+  $("due-list").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-pay]");
+    if (!btn) return;
+    var b = bookingOf(Number(btn.dataset.pay));
+    if (b) openSheet(b);
+  });
+
+  // ------------------------------------------------------------ checkout
+  function openSheet(b) {
+    sheet.booking = b; sheet.method = null; sheet.busy = false;
+    $("sheet-back").hidden = false;
+    document.body.style.overflow = "hidden";
+    viewChoose();
+  }
+  function closeSheet() {
+    if (sheet.busy) return;
+    $("sheet-back").hidden = true;
+    document.body.style.overflow = "";
+  }
+  $("sheet-back").addEventListener("click", function (e) { if (e.target === $("sheet-back")) closeSheet(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("sheet-back").hidden) closeSheet(); });
+
+  function top(b) {
+    return '<div class="sh-top"><button type="button" class="sh-x" id="sh-close" aria-label="Close">&times;</button>' +
+      "<small>Paying HomeService OS for " + esc(b.service_name) + '</small><div class="sh-amt">' + money(b.service_cost) + "</div></div>";
+  }
+
+  function viewChoose(err) {
+    var b = sheet.booking;
+    var list = METHODS.map(function (m) {
+      return '<button type="button" class="method' + (sheet.method === m.id ? " on" : "") + '" data-m="' + m.id + '" role="radio" aria-checked="' + (sheet.method === m.id) + '">' +
+        '<span class="m-ico" style="background:' + m.color + '">' + esc(m.letter) + '</span>' +
+        '<span class="m-txt"><b>' + esc(m.name) + "</b><small>" + esc(m.sub) + '</small></span><span class="m-dot"></span></button>' +
+        (m.id === "upi" && sheet.method === "upi" ? '<input class="upi-in" id="upi-id" type="text" inputmode="email" autocomplete="off" placeholder="name@bank" aria-label="UPI ID">' : "");
+    }).join("");
+    $("sheet").innerHTML = top(b) + '<div class="sh-body"><h3>Choose how to pay</h3><div role="radiogroup">' + list + "</div>" +
+      '<div class="sh-err" id="sh-err" role="alert">' + esc(err || "") + "</div>" +
+      '<button type="button" class="sh-pay" id="sh-pay"' + (sheet.method ? "" : " disabled") + ">" +
+      (sheet.method === "cash" ? "Confirm cash payment" : "Pay " + money(b.service_cost)) + "</button>" +
+      '<p class="sh-note">Demo checkout: no real money moves and no bank is contacted.</p></div>';
+    $("sh-close").onclick = closeSheet;
+    Array.prototype.forEach.call(document.querySelectorAll(".method"), function (el) {
+      el.onclick = function () {
+        var keep = $("upi-id") ? $("upi-id").value : "";
+        sheet.method = el.dataset.m;
+        viewChoose();
+        if ($("upi-id")) { $("upi-id").value = keep; $("upi-id").focus(); }
+      };
+    });
+    $("sh-pay").onclick = submitPay;
+  }
+
+  function methodOf(id) { return METHODS.filter(function (m) { return m.id === id; })[0]; }
+
+  function submitPay() {
+    var m = methodOf(sheet.method), b = sheet.booking, label = m.name;
+    if (!m) return;
+    if (m.id === "upi") {
+      var v = ($("upi-id").value || "").trim();
+      if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(v)) { $("sh-err").textContent = "Enter a valid UPI ID, like name@bank."; return; }
+      label = "UPI (" + v + ")";
+    }
+    sheet.busy = true;
+    $("sheet").innerHTML = top(b) + '<div class="sh-center"><div class="spin"></div><h3>Processing payment…</h3><p>Please don’t close this window.</p></div>';
+    $("sh-close").hidden = true;
+
+    var body = { booking_id: b.booking_id, amount: Number(b.service_cost), payment_method: SAVE_APP_NAME ? m.name : m.kind };
+    getJSON("/api/payments", { method: "POST", body: JSON.stringify(body) })
+      .then(function (created) {
+        if (m.kind === "Cash") return { id: created.payment_id, status: "Pending" };
+        return new Promise(function (ok) { setTimeout(ok, 1400); }).then(function () {
+          return getJSON("/api/payments/" + created.payment_id + "/status", { method: "POST", body: JSON.stringify({ status: "Successful" }) })
+            .then(function () { return { id: created.payment_id, status: "Successful" }; });
+        });
+      })
+      .then(function (r) { sheet.busy = false; viewResult(r, label); load(); })
+      .catch(function (e) { sheet.busy = false; viewFail(e.message); });
+  }
+
+  function viewResult(r, label) {
+    var b = sheet.booking, ok = r.status === "Successful";
+    var icon = ok ? '<svg class="tick" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38"/><path d="M22 39l11 11 21-23"/></svg>' : '<div class="wait" aria-hidden="true">&#8987;</div>';
+    $("sheet").innerHTML = '<div class="sh-center">' + icon +
+      "<h3>" + (ok ? "Payment successful" : "Pay cash to the technician") + "</h3>" +
+      '<p class="sh-big">' + money(b.service_cost) + "</p>" +
+      (ok ? "" : "<p>We’ve recorded this as pending. It will be marked paid once the cash is received.</p>") +
+      '<div class="recv"><div><span>Payment ID</span><b>#' + esc(r.id) + "</b></div><div><span>Service</span><b>" + esc(b.service_name) + "</b></div>" +
+      "<div><span>Paid with</span><b>" + esc(label) + "</b></div><div><span>Date</span><b>" + esc(when(new Date())) + "</b></div></div>" +
+      '<button type="button" class="sh-pay" id="sh-done">Done</button></div>';
+    $("sh-done").onclick = closeSheet;
+  }
+
+  function viewFail(msg) {
+    $("sheet").innerHTML = '<div class="sh-center"><div class="cross" aria-hidden="true">&times;</div><h3>Payment didn’t go through</h3><p>' + esc(msg) +
+      '</p><button type="button" class="sh-pay" id="sh-retry">Try again</button></div>';
+    $("sh-retry").onclick = function () { viewChoose(); };
+  }
+
+  load();
+})();
+</script>
+{% endraw %}
 {% endblock %}
