@@ -168,12 +168,15 @@ def create_app():
         return render_template("services/detail.html")
 
     @app.route("/bookings")
+    @app.route("/bookings")
     def my_bookings_page():
         if "user_id" not in session:
-            # No login page yet: show a clear message instead of redirecting to "/".
-            # When you have one, use: return redirect("/your-login-url")
             return jsonify({"error": "Please log in first"}), 401
-        return render_template("booking/tracker.html")
+        try:
+            return render_template("customer/manage_bookings.html")
+        except Exception:
+            import traceback
+            return "<pre>" + traceback.format_exc() + "</pre>", 500
 
     @app.route("/payments")
     def payments_page():
