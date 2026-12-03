@@ -177,10 +177,25 @@ def log_result(data, booking_id, technician_id, result, by):
 
 
 def assign(data, booking, technician_id, by):
-    run_query("UPDATE bookings SET technician_id = %s WHERE booking_id = %s",
-              (technician_id, booking["booking_id"]))
+    run_query(
+        """UPDATE bookings
+           SET technician_id = %s,
+               status = 'Assigned'
+           WHERE booking_id = %s""",
+        (technician_id, booking["booking_id"]),
+        commit=True
+    )
+
     booking["technician_id"] = technician_id
-    log_result(data, booking["booking_id"], technician_id, "Assigned", by)
+    booking["status"] = "Assigned"
+
+    log_result(
+        data,
+        booking["booking_id"],
+        technician_id,
+        "Assigned",
+        by
+    )
     try:
         run_query(
             "INSERT INTO notifications (user_id, message, type) VALUES (%s, %s, %s)",
