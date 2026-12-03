@@ -2,8 +2,7 @@ from flask import Blueprint, jsonify, request, session
 from database.connection import run_query
 from services.maintenance import create_reminder_after_service
 
-booking_bp = Blueprint("booking", __name__, url_prefix="/api/booking")
-
+booking_bp = Blueprint("booking", __name__, url_prefix="/api/bookings")
 # Matches the `status` enum on the real bookings table.
 # NOTE: confirm this exact list matches your enum — run:
 #   SHOW COLUMNS FROM bookings LIKE 'status';
