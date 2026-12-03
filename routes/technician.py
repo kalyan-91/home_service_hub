@@ -5,6 +5,15 @@ Already registered in app.py:
     from routes.technician import technician_bp
     app.register_blueprint(technician_bp)
 
+Jobs now come from the `bookings` table (the same table the booking wizard,
+admin assignment and OTP flow use):
+  * Incoming requests  = bookings assigned to this technician with status 'Assigned'
+  * Today's schedule   = status 'Accepted', 'Scheduled' or 'In Progress'
+  * Job history        = status 'Completed'
+  * Accept  -> Assigned  => Accepted
+  * Reject  -> back to Pending (admin reassigns)
+  * Mark done -> only after the OTP start (In Progress) => Completed
+
 Presence (online / offline):
   * technician_profiles.online     = what the technician chose (set to 1 automatically
                                      when they open the dashboard after logging in)
@@ -23,6 +32,7 @@ from flask import (Blueprint, Response, current_app, g, jsonify, redirect,
 from werkzeug.utils import secure_filename
 
 from database.connection import get_pool
+from services.maintenance import create_reminder_after_service
 
 SESSION_USER_KEY = "user_id"
 SESSION_ROLE_KEY = "role"
@@ -171,6 +181,25 @@ def net(amount):
     return (Decimal(amount) * (100 - COMMISSION_PCT) / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
+# ───────────────────────── bookings (the source of truth for jobs) ─────────────────────────
+BOOKING_JOB_SELECT = """
+    SELECT b.booking_id AS id, b.status,
+           b.booking_date AS scheduled_date, b.booking_time AS scheduled_time,
+           b.location AS area, b.service_cost AS amount,
+           s.name AS service, u.name AS customer_name,
+           rv.rating AS rating, rv.review_text AS review
+    FROM bookings b
+    JOIN services s ON s.service_id = b.service_id
+    LEFT JOIN users u ON u.user_id = b.customer_id
+    LEFT JOIN reviews rv ON rv.booking_id = b.booking_id
+"""
+
+def set_booking_status(booking_id, status, actor_id, note):
+    run("UPDATE bookings SET status=%s WHERE booking_id=%s", (status, booking_id))
+    run("INSERT INTO booking_status_history (booking_id, status, note, changed_by, created_at) "
+        "VALUES (%s, %s, %s, %s, NOW())", (booking_id, status, note, actor_id))
+
+
 # ───────────────────────── state (one call feeds the whole page) ─────────────────────────
 def build_state(tid):
     try:
@@ -187,21 +216,24 @@ def build_state(tid):
               for r in rows("SELECT * FROM technician_leaves WHERE technician_id=%s AND end_date>=CURDATE() ORDER BY start_date", (tid,))]
 
     def job(r):
-        return {"id": r["id"], "service": r["service"], "customer": r["customer_name"], "area": r["area"],
-                "date": r["scheduled_date"].isoformat(), "time": hhmm(r["scheduled_time"]), "amount": float(r["amount"])}
+        return {"id": r["id"], "service": r["service"], "customer": r["customer_name"] or "Customer",
+                "area": r["area"] or "", "date": r["scheduled_date"].isoformat(),
+                "time": hhmm(r["scheduled_time"]), "amount": float(r["amount"] or 0)}
 
-    requests_, schedule, history = [], [], []
-    for r in rows("SELECT * FROM technician_jobs WHERE technician_id=%s AND status IN ('requested','scheduled','completed') "
-                  "ORDER BY scheduled_date, scheduled_time", (tid,)):
-        if r["status"] == "requested":
-            requests_.append(job(r))
-        elif r["status"] == "scheduled":
-            schedule.append(job(r))
-        else:
-            d = r["completed_at"].date() if r["completed_at"] else r["scheduled_date"]
-            history.append({"id": r["id"], "service": r["service"], "customer": r["customer_name"],
-                            "date": d.isoformat(), "amount": float(r["amount"]),
-                            "rating": r["rating"] or 0, "review": r["review"] or "", "paid": bool(r["paid"])})
+    requests_ = [job(r) for r in rows(
+        BOOKING_JOB_SELECT + " WHERE b.technician_id=%s AND b.status='Assigned' "
+        "ORDER BY b.booking_date, b.booking_time", (tid,))]
+
+    schedule = [job(r) for r in rows(
+        BOOKING_JOB_SELECT + " WHERE b.technician_id=%s AND b.status IN ('Accepted','Scheduled','In Progress') "
+        "ORDER BY b.booking_date, b.booking_time", (tid,))]
+
+    history = []
+    for r in rows(BOOKING_JOB_SELECT + " WHERE b.technician_id=%s AND b.status='Completed' "
+                  "ORDER BY b.booking_date DESC, b.booking_time DESC LIMIT 200", (tid,)):
+        history.append({"id": r["id"], "service": r["service"], "customer": r["customer_name"] or "Customer",
+                        "date": r["scheduled_date"].isoformat(), "amount": float(r["amount"] or 0),
+                        "rating": r["rating"] or 0, "review": r["review"] or "", "paid": False})
 
     payouts = [{"id": r["id"], "date": r["created_at"].date().isoformat(), "amount": float(r["amount"]), "ref": r["reference"]}
                for r in rows("SELECT * FROM technician_payouts WHERE technician_id=%s ORDER BY created_at DESC LIMIT 100", (tid,))]
@@ -215,7 +247,7 @@ def build_state(tid):
         "name": user.get("name") or "Technician",
         "verified": prof["verified"], "online": bool(prof["online"]), "commission": COMMISSION_PCT,
         "hours": hours, "leaves": leaves, "requests": requests_, "schedule": schedule,
-        "history": history[-200:], "payouts": payouts, "docs": docs,
+        "history": history, "payouts": payouts, "docs": docs,
         "bank": {"holder": prof["bank_holder"] or "", "upi": prof["upi_id"] or "",
                  "ifsc": prof["bank_ifsc"] or "", "acc_masked": ("•••• " + acc[-4:]) if acc else ""},
     }
@@ -306,27 +338,51 @@ def api_leave_del(tid, leave_id):
     n, _ = run("DELETE FROM technician_leaves WHERE id=%s AND technician_id=%s", (leave_id, tid))
     return jsonify(ok=True) if n else err("Not found", 404)
 
-# ---- requests / schedule / history (feature 10)
+# ---- requests / schedule / history (now driven by bookings)
 @technician_bp.post("/api/technician/jobs/<int:job_id>/<action>")
 @technician_required
 def api_job_action(tid, job_id, action):
     if action not in ("accept", "reject", "complete"):
         return err("Unknown action", 404)
-    need = "scheduled" if action == "complete" else "requested"
-    j = one("SELECT scheduled_date FROM technician_jobs WHERE id=%s AND technician_id=%s AND status=%s", (job_id, tid, need))
-    if not j:
-        return err("Job not found or already handled", 404)
+
+    b = one("SELECT booking_id, status, booking_date, service_id, customer_id FROM bookings "
+            "WHERE booking_id=%s AND technician_id=%s", (job_id, tid))
+    if not b:
+        return err("Job not found", 404)
+    current = b["status"]
+
     if action == "accept":
+        if current != "Assigned":
+            return err(f"This job is '{current}', so it can't be accepted", 409)
         if one("SELECT 1 AS x FROM technician_leaves WHERE technician_id=%s AND %s BETWEEN start_date AND end_date",
-               (tid, j["scheduled_date"])):
+               (tid, b["booking_date"])):
             return err("That date is blocked in your leave list", 409)
-        run("UPDATE technician_jobs SET status='scheduled' WHERE id=%s", (job_id,))
+        set_booking_status(job_id, "Accepted", tid, "Accepted by technician")
+
     elif action == "reject":
-        run("UPDATE technician_jobs SET status='rejected' WHERE id=%s", (job_id,))
-        # TODO: hand the booking to the next technician via available_technician_ids()
-    else:
-        # NOTE: in production, completion should come from your OTP start/finish flow.
-        run("UPDATE technician_jobs SET status='completed', completed_at=NOW() WHERE id=%s", (job_id,))
+        if current != "Assigned":
+            return err(f"This job is '{current}', so it can't be rejected", 409)
+        # Hand it back to the admin pool. The admin reassigns it from Assign Technicians.
+        set_booking_status(job_id, "Pending", tid, "Rejected by technician; waiting for reassignment")
+
+    else:  # complete
+        if current != "In Progress":
+            return err("Start the job with the customer OTP before marking it done", 409)
+        set_booking_status(job_id, "Completed", tid, "Job completed by technician")
+        detail = one(
+            """SELECT s.name AS service_name, b.service_cost, sr.appliance_id
+               FROM bookings b
+               JOIN services s ON s.service_id = b.service_id
+               LEFT JOIN service_requests sr ON sr.request_id = b.request_id
+               WHERE b.booking_id = %s""", (job_id,)) or {}
+        run("INSERT INTO service_history (booking_id, appliance_id, service_type, cost, completed_date) "
+            "VALUES (%s, %s, %s, %s, NOW())",
+            (job_id, detail.get("appliance_id"), detail.get("service_name"), detail.get("service_cost")))
+        try:
+            create_reminder_after_service(job_id)
+        except Exception:
+            current_app.logger.exception("Could not create maintenance reminder for booking %s", job_id)
+
     return jsonify(ok=True)
 
 # ---- verification & documents (feature 12)
@@ -428,7 +484,8 @@ def admin_review(tech_id, doc_type):
 @technician_bp.post("/api/admin/technicians/<int:tech_id>/payouts")
 @admin_required
 def admin_create_payout(tech_id):
-    """Pays out all completed, unpaid jobs (net of commission) in one transaction."""
+    """Pays out all completed, unpaid jobs (net of commission) in one transaction.
+    NOTE: still reads technician_jobs; switch to bookings when payouts are built."""
     ref = ((request.get_json(silent=True) or {}).get("reference") or "").strip()[:60] or "PAY-" + uuid.uuid4().hex[:8].upper()
     conn = get_db(); cur = conn.cursor(dictionary=True)
     try:
