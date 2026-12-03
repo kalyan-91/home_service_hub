@@ -61,8 +61,13 @@
       }
       list.innerHTML = jobs.map(j => {
         let controls;
-        if (j.status === "In Progress") {
-          controls = `<div class="meta">Job is in progress.</div>`;
+                if (j.status === "In Progress") {
+          controls = `
+            <div class="meta">Job is in progress.</div>
+            <div class="row">
+              <button class="primary" onclick="completeJob(${j.booking_id})">Mark as completed</button>
+            </div>
+            <div id="msg-${j.booking_id}"></div>`;
         } else {
           controls = `
             <div class="row">
@@ -114,6 +119,16 @@
     }
   }
 
+    async function completeJob(id) {
+    if (!confirm("Mark this job as completed?")) return;
+    try {
+      await api(`/technician/api/bookings/${id}/complete`, { method: "POST" });
+      showMsg(id, "Job completed.", true);
+      setTimeout(loadJobs, 1000);
+    } catch (err) {
+      showMsg(id, err.message, false);
+    }
+  }
   loadJobs();
 </script>
 </body>
