@@ -220,8 +220,7 @@ def create_app():
     def booking_track_page(booking_id):
         if "user_id" not in session:
             return redirect(f"/login?next=/bookings/{booking_id}/track")
-        return render_template("booking/track.html", booking_id=booking_id)
-
+        return render_template("customer/manage_bookings.html")
     @app.route("/bookings/suggest")
     def booking_suggest_page():
         return render_template("booking/suggest.html")
