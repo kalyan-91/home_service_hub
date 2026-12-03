@@ -25,7 +25,8 @@ def _history(booking_id, status, note, user_id):
     run_query(
         """INSERT INTO booking_status_history (booking_id, status, note, changed_by, created_at)
            VALUES (%s, %s, %s, %s, NOW())""",
-        (booking_id, status, note, user_id)
+        (booking_id, status, note, user_id),
+        commit=True
     )
 
 
@@ -101,7 +102,8 @@ def mark_arrived(booking_id):
         """INSERT INTO job_otps (booking_id, otp_code, created_at, verified_at)
            VALUES (%s, %s, NOW(), NULL)
            ON DUPLICATE KEY UPDATE otp_code = VALUES(otp_code), created_at = NOW(), verified_at = NULL""",
-        (booking_id, otp)
+        (booking_id, otp),
+        commit=True
     )
     return jsonify({"ok": True, "message": "OTP sent to the customer. Ask them for the code."})
 
@@ -136,10 +138,9 @@ def start_job(booking_id):
     if not secrets.compare_digest(otp_row["otp_code"], entered):
         return jsonify({"error": "Wrong OTP. Please check with the customer."}), 400
 
-    run_query("UPDATE job_otps SET verified_at = NOW() WHERE booking_id = %s", (booking_id,))
-    run_query("UPDATE bookings SET status = 'In Progress' WHERE booking_id = %s", (booking_id,))
+    run_query("UPDATE job_otps SET verified_at = NOW() WHERE booking_id = %s", (booking_id,), commit=True)
+    run_query("UPDATE bookings SET status = 'In Progress' WHERE booking_id = %s", (booking_id,), commit=True)
     _history(booking_id, "In Progress", "Job started after customer OTP verified", tech_id)
-
     return jsonify({"ok": True, "message": "Job started"})
 
 
