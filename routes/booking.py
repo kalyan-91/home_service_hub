@@ -40,10 +40,10 @@ def get_booking_or_none(booking_id):
     return run_query("SELECT * FROM bookings WHERE booking_id=%s", (booking_id,), fetch_one=True)
 
 
+
 @booking_bp.route("", methods=["POST"])
 def create_booking():
-    """Technician is chosen up front (from nearby-matching results) since
-    bookings.technician_id is NOT NULL in the real schema."""
+    """Create a booking for the technician selected by the customer."""
     data = request.get_json(force=True)
 
     # A customer can only book for themselves
@@ -54,27 +54,32 @@ def create_booking():
     technician_id = data.get("technician_id")
     service_id = data.get("service_id")
     booking_date = data.get("booking_date")
-    booking_time = data.get("booking_time")       # optional
-    location = data.get("location")                 # optional
-    service_cost = data.get("service_cost")         # optional, can be set later
-    request_id = data.get("request_id")              # optional, links to service_requests
+    booking_time = data.get("booking_time")
+    location = data.get("location")
+    service_cost = data.get("service_cost")
+    request_id = data.get("request_id")
 
     if not customer_id or not technician_id or not service_id or not booking_date:
-        return jsonify({"error": "customer_id, technician_id, service_id and booking_date are required"}), 400
+        return jsonify({
+            "error": "customer_id, technician_id, service_id and booking_date are required"
+        }), 400
 
+    # Save booking directly as Assigned
     booking_id = run_query(
         """INSERT INTO bookings
            (customer_id, technician_id, service_id, request_id, location,
             booking_date, booking_time, service_cost, status)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Pending')""",
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Assigned')""",
         (customer_id, technician_id, service_id, request_id, location,
          booking_date, booking_time, service_cost),
         commit=True
     )
+
     return jsonify({
-        "message": "Booking created",
+        "message": "Booking created and technician assigned successfully",
         "booking_id": booking_id,
-        "status": "Pending"
+        "technician_id": technician_id,
+        "status": "Assigned"
     }), 201
 
 
