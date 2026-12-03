@@ -187,7 +187,6 @@ footer .wrap{display:flex;justify-content:space-between}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 
-
 <script>
 (function(){
 'use strict';
@@ -229,16 +228,6 @@ $$('.tab').forEach(b=>b.onclick=()=>{
   $$('.tab').forEach(x=>x.classList.toggle('act',x===b));
   $$('.panel').forEach(p=>p.classList.toggle('act',p.id==='p-'+b.dataset.tab));
 });
-
-/* ---------- online switch ---------- */
-function toggleOnline(){
-  if(!S)return;
-  const goingOnline=!S.online;
-  const msg=goingOnline?(S.verified!=='approved'?'You are online. Customers can book you only after admin verification.':'You are online. Requests can reach you.'):'You are offline';
-  act(()=>api('/api/technician/online',{json:{online:goingOnline}}),msg);
-}
-$('#onlineSw').onclick=toggleOnline;
-$('#onlineSw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOnline()}};
 
 /* ---------- header / stats ---------- */
 function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
@@ -367,11 +356,29 @@ $('#bankForm').onsubmit=e=>{
   act(()=>api('/api/technician/bank',{method:'PUT',json:body}),'Payout details saved');
 };
 
+/* ---------- presence: online on open, heartbeat, offline on sign-out ---------- */
+async function setOnline(on){
+  try{await api('/api/technician/online',{json:{online:on}})}catch(e){if(e.message==='auth')return}
+}
+$('#signout').onclick=async e=>{
+  e.preventDefault();
+  if(!confirm('Sign out?'))return;
+  try{await fetch('/api/technician/offline',{method:'POST',credentials:'same-origin'})}catch(_){}
+  location.href='/api/auth/logout';
+};
+
 /* ---------- init ---------- */
 function renderAll(){renderHead();renderHome();renderEarn()}
-$('#signout').onclick=e=>{e.preventDefault();if(confirm('Sign out?'))location.href='/logout'};
-load(true).catch(e=>{if(e.message!=='auth')toast('Could not load your data: '+e.message)});
+$('#onlineSw').removeAttribute('tabindex');  // status indicator only; presence is automatic now
+setOnline(true)
+  .then(()=>load(true))
+  .catch(e=>{if(e.message!=='auth')toast('Could not load your data: '+e.message)});
+setInterval(()=>{
+  if(document.hidden)return;
+  api('/api/technician/heartbeat',{method:'POST'}).catch(()=>{});
+},60000);
 })();
 </script>
+
 
  
