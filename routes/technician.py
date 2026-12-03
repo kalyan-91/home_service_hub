@@ -5,10 +5,13 @@ Already registered in app.py:
     from routes.technician import technician_bp
     app.register_blueprint(technician_bp)
 
-Still to check for your project:
-  1. SESSION_* keys      -> whatever your login code stores in flask.session
-  2. users.name lookup   -> used for the greeting (falls back to "Technician")
-  3. technician_* tables must exist in the Aiven database
+Presence (online / offline):
+  * technician_profiles.online     = what the technician chose (set to 1 automatically
+                                     when they open the dashboard after logging in)
+  * technician_profiles.last_seen  = refreshed every minute by the dashboard
+  * A technician counts as ONLINE for customers only while online=1 AND
+    last_seen is within the last 3 minutes, so closing the browser or losing
+    connection makes them offline automatically.
 """
 import os, re, uuid
 from datetime import date, datetime
@@ -21,7 +24,7 @@ from werkzeug.utils import secure_filename
 
 from database.connection import get_pool
 
-SESSION_USER_KEY = "user_id"   # <-- 1.
+SESSION_USER_KEY = "user_id"
 SESSION_ROLE_KEY = "role"
 
 COMMISSION_PCT = 15
@@ -144,6 +147,10 @@ def ensure_profile(tid):
     run("INSERT IGNORE INTO technician_profiles (user_id) VALUES (%s)", (tid,))
     return one("SELECT * FROM technician_profiles WHERE user_id=%s", (tid,))
 
+def touch_last_seen(tid):
+    """Mark the technician as active right now."""
+    run("UPDATE technician_profiles SET last_seen=NOW() WHERE user_id=%s", (tid,))
+
 def refresh_verified(tid):
     """Recompute technician_profiles.verified from the 3 document statuses."""
     st = {r["doc_type"]: r["status"] for r in
@@ -167,7 +174,7 @@ def net(amount):
 # ───────────────────────── state (one call feeds the whole page) ─────────────────────────
 def build_state(tid):
     try:
-        user = one("SELECT name FROM users WHERE id=%s", (tid,)) or {}   # <-- 2.
+        user = one("SELECT name FROM users WHERE user_id=%s", (tid,)) or {}
     except Exception:
         user = {}
     prof = ensure_profile(tid)
@@ -218,7 +225,7 @@ def build_state(tid):
 @technician_bp.route("/technician/dashboard")
 def dashboard_page():
     if not session.get(SESSION_USER_KEY):
-        return redirect("/login")
+        return redirect("/technician/login")
     if session.get(SESSION_ROLE_KEY) != "technician":
         return redirect("/")
     return render_template("dashboards/technician_dashboard.html")
@@ -226,15 +233,33 @@ def dashboard_page():
 @technician_bp.get("/api/technician/state")
 @technician_required
 def api_state(tid):
+    ensure_profile(tid)
+    touch_last_seen(tid)            # loading the dashboard counts as being active
     return jsonify(build_state(tid))
 
-# ---- availability toggle (feature 11)
+# ---- presence (online / offline)
 @technician_bp.post("/api/technician/online")
 @technician_required
 def api_online(tid):
     data = request.get_json(silent=True) or {}
     ensure_profile(tid)
-    run("UPDATE technician_profiles SET online=%s WHERE user_id=%s", (1 if data.get("online") else 0, tid))
+    run("UPDATE technician_profiles SET online=%s, last_seen=NOW() WHERE user_id=%s",
+        (1 if data.get("online") else 0, tid))
+    return jsonify(ok=True)
+
+@technician_bp.post("/api/technician/heartbeat")
+@technician_required
+def api_heartbeat(tid):
+    """Called by the dashboard every minute while it is open."""
+    ensure_profile(tid)
+    touch_last_seen(tid)
+    return jsonify(ok=True)
+
+@technician_bp.post("/api/technician/offline")
+@technician_required
+def api_offline(tid):
+    """Called on sign out."""
+    run("UPDATE technician_profiles SET online=0 WHERE user_id=%s", (tid,))
     return jsonify(ok=True)
 
 @technician_bp.put("/api/technician/hours")
@@ -426,12 +451,13 @@ def admin_create_payout(tech_id):
 
 # ───────────────────────── for your assignment logic ─────────────────────────
 def available_technician_ids(when: datetime):
-    """Online + verified + inside working hours + not on leave. Join your skills table on top."""
+    """Online (seen in the last 3 minutes) + verified + inside working hours + not on leave.
+    Join your skills table on top."""
     return [r["user_id"] for r in rows(
         """SELECT p.user_id FROM technician_profiles p
            JOIN technician_hours h ON h.technician_id=p.user_id AND h.day_of_week=%s AND h.is_on=1
                 AND %s BETWEEN h.start_time AND h.end_time
-           WHERE p.online=1 AND p.verified='approved'
+           WHERE p.online=1 AND p.last_seen >= NOW() - INTERVAL 3 MINUTE AND p.verified='approved'
              AND NOT EXISTS (SELECT 1 FROM technician_leaves l WHERE l.technician_id=p.user_id
                              AND %s BETWEEN l.start_date AND l.end_date)""",
         (DAYS[when.weekday()], when.strftime("%H:%M:%S"), when.date()))]
