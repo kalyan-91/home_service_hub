@@ -261,9 +261,17 @@
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-  // ---------- Book ----------
+    // ---------- Book ----------
+  let booking = false;
   $("btn-book").onclick = async () => {
+    if (booking) return;                       // ignore taps while a request is running
     if (!chosen) return msg("book-msg", "Tap the map or use GPS to set the location.", false);
+
+    const btn = $("btn-book");
+    booking = true;
+    btn.disabled = true;
+    btn.textContent = "Booking...";
+
     try {
       const data = await api("/customer/api/remote-bookings", {
         method: "POST",
@@ -280,9 +288,14 @@
       });
       msg("book-msg", data.message, true);
       loadBookings();
-    } catch (err) { msg("book-msg", err.message, false); }
+    } catch (err) {
+      msg("book-msg", err.message, false);
+    } finally {
+      booking = false;
+      btn.disabled = false;
+      btn.textContent = "Book this service";
+    }
   };
-
   // ---------- Bookings and detail ----------
   async function loadBookings() {
     const rows = await api("/customer/api/remote-bookings");
