@@ -132,6 +132,14 @@ def create_app():
     # Customer dashboard (templates/customer/customer.html).
     # Uses the same login check as /bookings and /payments, plus the customer
     # role, because every /api/customer/* call the page makes requires it.
+    @app.route("/customer/remote")
+    def customer_remote_page():
+        if "user_id" not in session or session.get("role") != "customer":
+            return jsonify({"error": "Please log in as a customer first"}), 401
+        return render_template(
+            "customer/customer_remote.html",
+            relationships=["Family member", "Friend", "Neighbour", "Tenant", "Employee", "Caretaker", "Other"],
+        )
     @app.route("/customer")
     def customer_page():
         if "user_id" not in session or session.get("role") != "customer":
