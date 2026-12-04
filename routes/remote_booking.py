@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, render_template, request, session
 from database.connection import run_query
+from services.assignment import auto_assign
 
 remote_booking_bp = Blueprint("remote_booking", __name__)
 
@@ -263,10 +264,13 @@ def create_remote_booking():
     _log_event(booking_id, "customer", "booking_created",
                f"Location set by {source}. Authorized person: {receiver_id}")
 
-    return jsonify({"ok": True, "booking_id": booking_id,
-                    "message": "Remote booking created. A technician will be assigned by our team."})
-
-
+    technician_id = auto_assign(booking_id)
+    if technician_id:
+        message = "Booking created and sent to a nearby technician."
+    else:
+        message = "Booking created. No technician is free right now, so our team will assign one."
+    return jsonify({"ok": True, "booking_id": booking_id, "message": message})
+    
 @remote_booking_bp.route("/customer/api/remote-bookings", methods=["GET"])
 def list_remote_bookings():
     customer_id = _customer()
