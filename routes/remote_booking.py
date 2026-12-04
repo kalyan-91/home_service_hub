@@ -272,24 +272,28 @@ def list_remote_bookings():
     customer_id = _customer()
     if not customer_id:
         return _login_error("customer")
-    rows = run_query(
-        """SELECT b.booking_id, b.booking_date, b.booking_time, b.status, s.name AS service_name,
-                  rb.address_text, rb.arrived_at, rb.receiver_verified_by
-           FROM bookings b
-           JOIN services s ON s.service_id = b.service_id
-           JOIN remote_bookings rb ON rb.booking_id = b.booking_id
-           WHERE b.customer_id = %s
-           ORDER BY b.booking_date DESC, b.booking_time DESC""",
-        (customer_id,), fetch=True
-    ) or []
-    return jsonify([{
-        "booking_id": r["booking_id"], "service_name": r["service_name"],
-        "booking_date": _fmt_date(r["booking_date"]), "booking_time": _fmt_time(r["booking_time"]),
-        "status": r["status"], "address": r["address_text"],
-        "technician_arrived": r["arrived_at"] is not None,
-        "receiver_verified": r["receiver_verified_by"] is not None,
-    } for r in rows])
-
+    try:
+        rows = run_query(
+            """SELECT b.booking_id, b.booking_date, b.booking_time, b.status, s.name AS service_name,
+                      rb.address_text, rb.arrived_at, rb.receiver_verified_by
+               FROM bookings b
+               JOIN services s ON s.service_id = b.service_id
+               JOIN remote_bookings rb ON rb.booking_id = b.booking_id
+               WHERE b.customer_id = %s
+               ORDER BY b.booking_date DESC, b.booking_time DESC""",
+            (customer_id,), fetch=True
+        ) or []
+        return jsonify([{
+            "booking_id": r["booking_id"], "service_name": r["service_name"],
+            "booking_date": _fmt_date(r["booking_date"]), "booking_time": _fmt_time(r["booking_time"]),
+            "status": r["status"], "address": r["address_text"],
+            "technician_arrived": r["arrived_at"] is not None,
+            "receiver_verified": r["receiver_verified_by"] is not None,
+        } for r in rows])
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 500
 
 @remote_booking_bp.route("/customer/api/remote-bookings/<int:booking_id>", methods=["GET"])
 def customer_booking_detail(booking_id):
