@@ -53,7 +53,8 @@ def _log_event(booking_id, actor, event_type, details=""):
     run_query(
         """INSERT INTO verification_events (booking_id, actor, event_type, details, created_at)
            VALUES (%s, %s, %s, %s, NOW())""",
-        (booking_id, actor, event_type, details)
+        (booking_id, actor, event_type, details),
+        commit=True
     )
 
 
@@ -173,7 +174,8 @@ def add_receiver():
     run_query(
         """INSERT INTO authorized_receivers (customer_id, full_name, relationship, phone, is_active, created_at)
            VALUES (%s, %s, %s, %s, 1, NOW())""",
-        (customer_id, name, relationship, phone[-10:])
+        (customer_id, name, relationship, phone[-10:]),
+        commit=True
     )
     return jsonify({"ok": True, "message": "Authorized person saved"})
 
@@ -185,7 +187,8 @@ def remove_receiver(receiver_id):
         return _login_error("customer")
     run_query(
         "UPDATE authorized_receivers SET is_active = 0 WHERE receiver_id = %s AND customer_id = %s",
-        (receiver_id, customer_id)
+        (receiver_id, customer_id),
+        commit=True
     )
     return jsonify({"ok": True, "message": "Removed"})
 
@@ -238,7 +241,8 @@ def create_remote_booking():
         """INSERT INTO bookings (customer_id, technician_id, service_id, location, booking_date,
                                  booking_time, service_cost, status, created_at)
            VALUES (%s, NULL, %s, %s, %s, %s, %s, 'Pending', NOW())""",
-        (customer_id, service_id, address or f"{lat:.5f}, {lng:.5f}", booking_date, booking_time, cost)
+        (customer_id, service_id, address or f"{lat:.5f}, {lng:.5f}", booking_date, booking_time, cost),
+        commit=True
     )
     # Find the booking we just created (the newest Pending booking for this customer)
     new_booking = run_query(
@@ -253,7 +257,8 @@ def create_remote_booking():
         """INSERT INTO remote_bookings (booking_id, latitude, longitude, address_text, location_source,
                                         receiver_id, secret_code, failed_attempts)
            VALUES (%s, %s, %s, %s, %s, %s, %s, 0)""",
-        (booking_id, lat, lng, address, source, receiver_id, _new_secret_code())
+        (booking_id, lat, lng, address, source, receiver_id, _new_secret_code()),
+        commit=True
     )
     _log_event(booking_id, "customer", "booking_created",
                f"Location set by {source}. Authorized person: {receiver_id}")
@@ -357,7 +362,8 @@ def customer_confirm_technician(booking_id):
     if not data.get("confirm"):
         return jsonify({"error": "Please confirm the technician's identity"}), 400
 
-    run_query("UPDATE remote_bookings SET technician_confirmed_at = NOW() WHERE booking_id = %s", (booking_id,))
+    run_query("UPDATE remote_bookings SET technician_confirmed_at = NOW() WHERE booking_id = %s",
+              (booking_id,), commit=True)
     _log_event(booking_id, "customer", "technician_confirmed", "Customer confirmed the technician's identity")
     return jsonify({"ok": True, "message": "Thank you. Your code is now shown on this page."})
 
@@ -405,18 +411,19 @@ def customer_decide_approval(request_id):
 
     if decision == "approve":
         run_query("UPDATE approval_requests SET status = 'Approved', responded_at = NOW() WHERE request_id = %s",
-                  (request_id,))
+                  (request_id,), commit=True)
         run_query(
             """UPDATE remote_bookings SET receiver_verified_by = 'approved_other',
                       presented_name = %s, presented_phone = %s WHERE booking_id = %s""",
-            (req["presented_name"], req["presented_phone"], req["booking_id"])
+            (req["presented_name"], req["presented_phone"], req["booking_id"]),
+            commit=True
         )
         _log_event(req["booking_id"], "customer",
                    "approval_approved", f"Approved {req['presented_name']} as the person present")
         return jsonify({"ok": True, "message": "Approved"})
 
     run_query("UPDATE approval_requests SET status = 'Denied', responded_at = NOW() WHERE request_id = %s",
-              (request_id,))
+              (request_id,), commit=True)
     _log_event(req["booking_id"], "customer", "approval_denied",
                f"Denied {req['presented_name']} as the person present")
     return jsonify({"ok": True, "message": "Denied. The technician will not start the job with this person."})
@@ -506,7 +513,8 @@ def technician_arrive(booking_id):
     run_query(
         """UPDATE remote_bookings SET arrived_at = NOW(), arrival_lat = %s, arrival_lng = %s,
                   arrival_distance_m = %s WHERE booking_id = %s""",
-        (lat, lng, distance_m, booking_id)
+        (lat, lng, distance_m, booking_id),
+        commit=True
     )
     _log_event(booking_id, "technician", "arrival_checked", f"Checked in {distance_m} m from the address")
     return jsonify({"ok": True, "distance_m": distance_m,
@@ -526,7 +534,8 @@ def technician_registered_receiver(booking_id):
         return jsonify({"error": "Check in on arrival first"}), 400
 
     receiver = _receiver(b["receiver_id"])
-    run_query("UPDATE remote_bookings SET receiver_verified_by = 'registered' WHERE booking_id = %s", (booking_id,))
+    run_query("UPDATE remote_bookings SET receiver_verified_by = 'registered' WHERE booking_id = %s",
+              (booking_id,), commit=True)
     _log_event(booking_id, "technician", "receiver_verified",
                f"Registered person present: {receiver['full_name'] if receiver else 'unknown'}")
     return jsonify({"ok": True, "message": "Registered person verified."})
@@ -562,7 +571,8 @@ def technician_request_approval(booking_id):
     run_query(
         """INSERT INTO approval_requests (booking_id, technician_id, presented_name, presented_phone, status, created_at)
            VALUES (%s, %s, %s, %s, 'Pending', NOW())""",
-        (booking_id, tech_id, name, phone[-10:])
+        (booking_id, tech_id, name, phone[-10:]),
+        commit=True
     )
     _log_event(booking_id, "technician", "approval_requested",
                f"Someone else is present: {name}. Waiting for the customer.")
@@ -596,17 +606,18 @@ def technician_start_job(booking_id):
 
     if not secrets.compare_digest(b["secret_code"], entered):
         run_query("UPDATE remote_bookings SET failed_attempts = failed_attempts + 1 WHERE booking_id = %s",
-                  (booking_id,))
+                  (booking_id,), commit=True)
         left = MAX_SECRET_ATTEMPTS - (int(b["failed_attempts"] or 0) + 1)
         _log_event(booking_id, "technician", "code_wrong", f"Wrong code entered. {left} attempts left.")
         return jsonify({"error": f"Wrong code. {left} attempts left."}), 400
 
-    run_query("UPDATE remote_bookings SET started_at = NOW() WHERE booking_id = %s", (booking_id,))
-    run_query("UPDATE bookings SET status = 'In Progress' WHERE booking_id = %s", (booking_id,))
+    run_query("UPDATE remote_bookings SET started_at = NOW() WHERE booking_id = %s", (booking_id,), commit=True)
+    run_query("UPDATE bookings SET status = 'In Progress' WHERE booking_id = %s", (booking_id,), commit=True)
     run_query(
         """INSERT INTO booking_status_history (booking_id, status, note, changed_by, created_at)
            VALUES (%s, 'In Progress', 'Job started with booking code (remote verification)', %s, NOW())""",
-        (booking_id, tech_id)
+        (booking_id, tech_id),
+        commit=True
     )
     _log_event(booking_id, "technician", "job_started", "Booking code accepted. Job is In Progress.")
     return jsonify({"ok": True, "message": "Job started"})
