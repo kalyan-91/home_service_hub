@@ -5,13 +5,14 @@ Already registered in app.py:
     from routes.technician import technician_bp
     app.register_blueprint(technician_bp)
 
-Jobs now come from the `bookings` table (the same table the booking wizard,
-admin assignment and OTP flow use):
+Jobs come from the `bookings` table (the same table the booking wizard,
+remote booking, admin assignment and OTP flow use):
   * Incoming requests  = bookings assigned to this technician with status 'Assigned'
   * Today's schedule   = status 'Accepted', 'Scheduled' or 'In Progress'
   * Job history        = status 'Completed'
   * Accept  -> Assigned  => Accepted
-  * Reject  -> back to Pending (admin reassigns)
+  * Reject  -> released, and offered to the next technician automatically
+  * No response within the accept window -> released and offered to the next technician
   * Mark done -> only after the OTP start (In Progress) => Completed
 
 Presence (online / offline):
@@ -33,6 +34,7 @@ from werkzeug.utils import secure_filename
 
 from database.connection import get_pool
 from services.maintenance import create_reminder_after_service
+from services.assignment import release_and_reassign, expire_stale_assignments
 
 SESSION_USER_KEY = "user_id"
 SESSION_ROLE_KEY = "role"
@@ -267,6 +269,10 @@ def dashboard_page():
 def api_state(tid):
     ensure_profile(tid)
     touch_last_seen(tid)            # loading the dashboard counts as being active
+    try:
+        expire_stale_assignments()  # move jobs nobody answered to the next technician
+    except Exception:
+        current_app.logger.exception("Could not expire stale assignments")
     return jsonify(build_state(tid))
 
 # ---- presence (online / offline)
@@ -338,7 +344,7 @@ def api_leave_del(tid, leave_id):
     n, _ = run("DELETE FROM technician_leaves WHERE id=%s AND technician_id=%s", (leave_id, tid))
     return jsonify(ok=True) if n else err("Not found", 404)
 
-# ---- requests / schedule / history (now driven by bookings)
+# ---- requests / schedule / history (driven by bookings)
 @technician_bp.post("/api/technician/jobs/<int:job_id>/<action>")
 @technician_required
 def api_job_action(tid, job_id, action):
@@ -362,8 +368,9 @@ def api_job_action(tid, job_id, action):
     elif action == "reject":
         if current != "Assigned":
             return err(f"This job is '{current}', so it can't be rejected", 409)
-        # Hand it back to the admin pool. The admin reassigns it from Assign Technicians.
-        set_booking_status(job_id, "Pending", tid, "Rejected by technician; waiting for reassignment")
+        # Release the job and offer it to the next technician automatically.
+        new_tech = release_and_reassign(job_id, tid, "Rejected by technician; reassigning")
+        return jsonify(ok=True, reassigned=bool(new_tech))
 
     else:  # complete
         if current != "In Progress":
@@ -509,7 +516,7 @@ def admin_create_payout(tech_id):
 # ───────────────────────── for your assignment logic ─────────────────────────
 def available_technician_ids(when: datetime):
     """Online (seen in the last 3 minutes) + verified + inside working hours + not on leave.
-    Join your skills table on top."""
+    Automatic assignment now lives in services/assignment.py."""
     return [r["user_id"] for r in rows(
         """SELECT p.user_id FROM technician_profiles p
            JOIN technician_hours h ON h.technician_id=p.user_id AND h.day_of_week=%s AND h.is_on=1
