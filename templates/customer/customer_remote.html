@@ -104,7 +104,7 @@
 
     <label for="b-address">Address details (flat, street, landmark)</label>
     <textarea id="b-address" rows="2" placeholder="Flat 302, Green Park Apartments, near the temple"></textarea>
-
+    <p class="meta" id="addr-note"></p>    
     <button class="primary" id="btn-book">Book this service</button>
     <div id="book-msg"></div>
   </section>
@@ -193,7 +193,7 @@
       rows.map(s => `<option value="${s.service_id}">${esc(s.name)}</option>`).join("");
   }
 
-  // ---------- Map and location ----------
+   // ---------- Map and location ----------
   const map = L.map("map").setView([15.83, 78.04], 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: "© OpenStreetMap"
@@ -201,12 +201,54 @@
 
   let marker = null;
   let chosen = null;
+  let lastAutoAddress = "";   // the text we last filled in ourselves
+  let geocodeTimer = null;
+
+  // Turns a pin position into a readable address. Returns "" if the lookup fails.
+  async function lookupAddress(lat, lng) {
+    try {
+      const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=" +
+                  lat + "&lon=" + lng + "&accept-language=en";
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      if (!res.ok) return "";
+      const data = await res.json();
+      return data.display_name || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  // Fills the address box only if it is empty or still holds our last automatic text.
+  // If the customer has typed their own address, it is kept.
+  function applyAddress(text) {
+    const box = $("b-address");
+    const note = $("addr-note");
+    if (!text) {
+      note.textContent = "Couldn't read the address from the map. Please type it.";
+      return;
+    }
+    const canOverwrite = box.value.trim() === "" || box.value.trim() === lastAutoAddress;
+    if (canOverwrite) {
+      box.value = text;
+      lastAutoAddress = text;
+      note.textContent = "Filled from the map. You can edit it.";
+    } else {
+      note.textContent = "Your typed address was kept.";
+    }
+  }
 
   function setPoint(lat, lng, source) {
     chosen = { lat, lng, source };
     if (marker) marker.setLatLng([lat, lng]); else marker = L.marker([lat, lng]).addTo(map);
     map.setView([lat, lng], 16);
     $("loc-status").textContent = `Location set (${source === "gps" ? "GPS" : "map"}): ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+    // Wait half a second after the last move before looking up the address
+    $("addr-note").textContent = "Looking up the address...";
+    clearTimeout(geocodeTimer);
+    geocodeTimer = setTimeout(async () => {
+      applyAddress(await lookupAddress(lat, lng));
+    }, 500);
   }
 
   map.on("click", e => setPoint(e.latlng.lat, e.latlng.lng, "map"));
@@ -219,7 +261,6 @@
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
-
   // ---------- Book ----------
   $("btn-book").onclick = async () => {
     if (!chosen) return msg("book-msg", "Tap the map or use GPS to set the location.", false);
