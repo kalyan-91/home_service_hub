@@ -5,8 +5,11 @@ from database.connection import run_query
 
 job_otp_bp = Blueprint("job_otp", __name__)
 
-ARRIVABLE_STATUSES = ("Confirmed", "Assigned")
-STARTABLE_STATUSES = ("Confirmed", "Assigned")
+# Jobs the technician can arrive at and start: anything accepted but not yet in progress.
+ARRIVABLE_STATUSES = ("Confirmed", "Assigned", "Accepted", "Scheduled")
+STARTABLE_STATUSES = ("Confirmed", "Assigned", "Accepted", "Scheduled")
+# Jobs shown on the technician's OTP page.
+LISTED_STATUSES = ("Confirmed", "Assigned", "Accepted", "Scheduled", "In Progress")
 
 
 def _technician():
@@ -66,7 +69,7 @@ def my_jobs():
            JOIN services s ON s.service_id = b.service_id
            LEFT JOIN job_otps o ON o.booking_id = b.booking_id
            WHERE b.technician_id = %s
-             AND b.status IN ('Confirmed', 'Assigned', 'In Progress')
+             AND b.status IN ('Confirmed', 'Assigned', 'Accepted', 'Scheduled', 'In Progress')
            ORDER BY b.booking_date, b.booking_time""",
         (tech_id,), fetch=True
     ) or []
