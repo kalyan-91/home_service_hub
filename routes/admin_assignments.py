@@ -67,15 +67,20 @@ def load_data():
             "LEFT JOIN services s ON s.service_id = COALESCE(b.service_id, r.service_id) "
             "LEFT JOIN users c ON c.user_id = b.customer_id "
             "ORDER BY b.booking_date, b.booking_time", fetch=True),
+        # Verification comes from technician_profiles, the same place the dashboard and
+        # the document approvals use. Location and area come from technicians when present.
         "technicians": run_query(
-            "SELECT t.technician_id, t.service_area, t.latitude, t.longitude, "
-            "t.verification_status, u.name FROM technicians t "
-            "JOIN users u ON u.user_id = t.technician_id", fetch=True),
+            "SELECT p.user_id AS technician_id, u.name, t.service_area, t.latitude, t.longitude, "
+            "p.verified AS verification_status "
+            "FROM technician_profiles p "
+            "JOIN users u ON u.user_id = p.user_id "
+            "LEFT JOIN technicians t ON t.technician_id = p.user_id", fetch=True),
         "skills": run_query(
             "SELECT technician_id, skill_category FROM technician_skills", fetch=True),
+        # Working hours come from technician_hours, the table the dashboard saves to.
         "slots": run_query(
-            "SELECT technician_id, day_of_week, start_time, end_time, available "
-            "FROM technician_availability", fetch=True),
+            "SELECT technician_id, day_of_week, start_time, end_time, is_on AS available "
+            "FROM technician_hours", fetch=True),
         "ratings": run_query(
             "SELECT technician_id, AVG(rating) AS rating, COUNT(*) AS reviews "
             "FROM reviews GROUP BY technician_id", fetch=True),
@@ -93,29 +98,41 @@ def is_open(booking):
 
 
 # ---- Scoring ----------------------------------------------------------------
+def available_at(tid, booking, start, data):
+    """True if the technician works on that day and time.
+    No saved hours means the dashboard default applies: Monday to Saturday, 09:00 to 18:00."""
+    day = booking["booking_date"].strftime("%A").lower()
+    mine = [s for s in data["slots"] if s["technician_id"] == tid]
+    if not mine:
+        if day == "sunday":
+            return False
+        return start is None or 540 <= start < 1080
+    for s in mine:
+        if str(s["day_of_week"]).lower() != day or not s["available"]:
+            continue
+        begin, end = minutes(s["start_time"]), minutes(s["end_time"])
+        if start is None or begin is None or end is None or begin <= start < end:
+            return True
+    return False
+
+
 def evaluate(booking, tech, data):
     """Score one technician for one booking. 'problems' lists why auto-assign skips them."""
     tid = tech["technician_id"]
     problems = []
 
+    # Skills: a technician with no skills listed can take any service.
     needed = skill_words(booking["required_skill"]) | skill_words(booking["category"])
-    has = set()
-    for s in data["skills"]:
-        if s["technician_id"] == tid:
-            has |= skill_words(s["skill_category"])
-    if not needed & has:
-        problems.append("Skill does not match")
+    my_skills = [s for s in data["skills"] if s["technician_id"] == tid]
+    if my_skills and needed:
+        has = set().union(*(skill_words(s["skill_category"]) for s in my_skills))
+        if not needed & has:
+            problems.append("Skill does not match")
 
     date, start = booking["booking_date"], minutes(booking["booking_time"])
     length = int(booking["duration_mins"] or 60)
     if date:
-        day = date.strftime("%A").lower()
-        free = any(
-            s["technician_id"] == tid and s["available"]
-            and str(s["day_of_week"]).lower() == day
-            and (start is None or minutes(s["start_time"]) <= start < minutes(s["end_time"]))
-            for s in data["slots"])
-        if not free:
+        if not available_at(tid, booking, start, data):
             problems.append("Not available at that time")
 
         for other in data["bookings"]:
@@ -171,7 +188,7 @@ def rank(booking, data):
 def log_result(data, booking_id, technician_id, result, by):
     run_query(
         "INSERT INTO technician_assignments (booking_id, technician_id, result, assigned_by) "
-        "VALUES (%s, %s, %s, %s)", (booking_id, technician_id, result, by))
+        "VALUES (%s, %s, %s, %s)", (booking_id, technician_id, result, by), commit=True)
     data["log"].append(
         {"booking_id": booking_id, "technician_id": technician_id, "result": result})
 
@@ -189,17 +206,12 @@ def assign(data, booking, technician_id, by):
     booking["technician_id"] = technician_id
     booking["status"] = "Assigned"
 
-    log_result(
-        data,
-        booking["booking_id"],
-        technician_id,
-        "Assigned",
-        by
-    )
+    log_result(data, booking["booking_id"], technician_id, "Assigned", by)
     try:
         run_query(
             "INSERT INTO notifications (user_id, message, type) VALUES (%s, %s, %s)",
-            (technician_id, f"New job assigned: booking #{booking['booking_id']}", "booking"))
+            (technician_id, f"New job assigned: booking #{booking['booking_id']}", "booking"),
+            commit=True)
     except Exception:
         current_app.logger.exception("Could not send the notification")
 
@@ -318,8 +330,8 @@ def reject_and_next(booking_id):
     if best:
         return jsonify({"message": f"Moved to next technician: {best['name']}"})
     try:
-        run_query("UPDATE bookings SET technician_id = NULL WHERE booking_id = %s",
-                  (booking_id,))
+        run_query("UPDATE bookings SET technician_id = NULL, status = 'Pending' WHERE booking_id = %s",
+                  (booking_id,), commit=True)
     except Exception:
         current_app.logger.exception("Could not clear the technician")
     return jsonify({"message": "Rejection saved. No other suitable technician, assign manually."})
