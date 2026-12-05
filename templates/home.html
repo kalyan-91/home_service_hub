@@ -2,6 +2,23 @@
 
 {% block title %}HomeService OS — Home{% endblock %}
 
+{% block head %}
+<style>
+/* Popular services carousel: let the cards run to the edges of the orange band */
+#featured { overflow-x: clip; }
+#featured .fy__stagewrap {
+  width: 100%; max-width: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
+  overflow: visible;
+  -webkit-mask-image: none; mask-image: none;
+}
+#featured .fy__stage {
+  width: 100%; max-width: none; margin-left: 0; margin-right: 0;
+  overflow: visible;
+  -webkit-mask-image: none; mask-image: none;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 
 <header class="hero">
