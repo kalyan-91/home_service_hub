@@ -361,11 +361,23 @@ $('#bankForm').onsubmit=e=>{
 async function setOnline(on){
   try{await api('/api/technician/online',{json:{online:on}})}catch(e){if(e.message==='auth')return}
 }
+let signingOut=false;
 $('#signout').onclick=async e=>{
   e.preventDefault();
-  if(!confirm('Sign out?'))return;
+  if(signingOut||!confirm('Sign out? You will go offline.'))return;
+  signingOut=true;
+  // 1) go offline  2) end the session. Both must be POST requests: the logout
+  //    route does not accept a plain link click (GET), which caused "405 Method Not Allowed".
   try{await fetch('/api/technician/offline',{method:'POST',credentials:'same-origin'})}catch(_){}
-  location.href='/api/auth/logout';
+  try{
+    const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});
+    if(!r.ok)throw new Error('logout failed');
+  }catch(_){
+    signingOut=false;
+    toast('Could not sign out. Please check your connection and try again.');
+    return;
+  }
+  location.href='/login?role=technician';
 };
 
 /* ---------- init ---------- */
@@ -380,6 +392,3 @@ setInterval(()=>{
 },60000);
 })();
 </script>
-
-
- 
