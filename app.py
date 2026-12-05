@@ -30,6 +30,7 @@ from routes.admin_analytics import admin_analytics_bp
 from routes.admin_assignments import admin_assignments_bp
 from routes.admin_complaints import admin_complaints_bp
 from routes.admin_offers import admin_offers_bp
+from urllib.parse import quote
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -196,9 +197,7 @@ def create_app():
     @app.route("/payments")
     def payments_page():
         if "user_id" not in session:
-            # No login page yet: show a clear message instead of redirecting to "/".
-            # When you have one, use: return redirect("/your-login-url")
-            return jsonify({"error": "Please log in first"}), 401
+            return redirect("/login?role=customer&next=/payments")
         return render_template("payments/summary.html")
 
     # CHECK: the URL must match the link your service detail page uses to open the
@@ -206,7 +205,7 @@ def create_app():
     @app.route("/bookings/new")
     def booking_request_page():
         if "user_id" not in session:
-            return jsonify({"error": "Please log in first"}), 401
+            return redirect("/login?role=customer&next=" + quote(request.full_path.rstrip("?")))
         return render_template("booking/request_flow.html")
 
     @app.route("/technician/dashboard")
