@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeService OS — Technician verification (Admin)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1b2a3d;--blue:#2563eb;--orange:#f26b21;--green:#16a34a;--red:#dc2626;--ink:#1f2937;--mute:#5b6470;--line:#e5e7eb;--bg:#f4f6fa}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--orange)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.top h1{margin:0;font-size:20px}.top a{color:#b8c4d4;font-size:14px;text-decoration:none;margin-left:16px}
+.tabs{display:flex;gap:6px;margin:20px 0 14px;overflow-x:auto;padding-bottom:4px}
+.tab{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:10px;font:600 13px Inter;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tab.act{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tab i{font-style:normal;background:var(--orange);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;margin-left:6px}
+.layout{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card.t{border-top:4px solid var(--orange)}
+.card h2{margin:0 0 12px;font-size:17px}.card h3{margin:16px 0 8px;font-size:14px;color:var(--navy)}
+.row{padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.row:hover,.row.sel{background:#fff7ed}
+.row strong{display:block;font-size:14px}.row small{color:var(--mute);font-size:12px}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;margin-top:4px}
+.b-pending{background:#fef3c7;color:#92400e}.b-docs_approved{background:#dbeafe;color:#1e40af}
+.b-interview_scheduled{background:#ede9fe;color:#5b21b6}.b-selected{background:#cffafe;color:#155e75}
+.b-verified{background:#dcfce7;color:#166534}.b-rejected{background:#fee2e2;color:#991b1b}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}.kv b{color:var(--mute);font-weight:600}
+.btn{border:0;border-radius:9px;padding:9px 16px;font:600 14px Inter;cursor:pointer;text-decoration:none;display:inline-block;background:var(--orange);color:#fff}
+.btn.g{background:var(--green)}.btn.r{background:#fff;color:var(--red);border:1px solid #fca5a5}
+.btn.l{background:#fff;color:var(--navy);border:1px solid #cbd5e1}.btn:disabled{opacity:.5}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select,textarea{font:400 14px Inter;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;margin-top:4px}
+label{font-size:13px;font-weight:600;display:block}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+.docs a{display:inline-block;margin:0 8px 8px 0;padding:8px 12px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
+.cat{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.cat h4{margin:0 0 6px;font-size:15px}.cat ul{margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--mute)}
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.empty{color:var(--mute);font-size:14px}
+.note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 14px;border-radius:10px;font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;transition:.25s;z-index:20;max-width:90%}
+.toast.show{transform:translateX(-50%)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.frm,.sc{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><h1>Technician verification</h1><div><a href="/admin/dashboard">← Admin dashboard</a><a href="/admin/logout">Sign out</a></div></div></div>
+
+<main class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div class="layout">
+    <div class="card t"><h2>Applications</h2><div id="list"><p class="empty">Loading…</p></div></div>
+    <div id="detail"><div class="card t"><p class="empty">Select an application to review it.</p></div></div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3600)}
+async function api(url,method,body){
+  const r=await fetch(url,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Something went wrong ('+r.status+')');return j;
+}
+const NAMES={pending:'Pending',docs_approved:'Docs approved',interview_scheduled:'Interview set',selected:'Selected',verified:'Verified',rejected:'Rejected'};
+const FILTERS=['','pending','docs_approved','interview_scheduled','selected','verified','rejected'];
+let filter='',current=null,counts={};
+
+async function loadList(){
+  try{
+    const d=await api('/api/admin/verification/applications'+(filter?'?status='+filter:''));
+    counts=d.counts;renderTabs();
+    $('#list').innerHTML=d.apps.length?d.apps.map(a=>`<div class="row ${a.id===current?'sel':''}" data-id="${a.id}">
+      <strong>${esc(a.full_name)}</strong><small>${esc(a.categories.join(', '))} · ${esc(a.city)} · ${esc(a.experience_years)} yrs</small><br>
+      <span class="badge b-${a.status}">${NAMES[a.status]}</span></div>`).join(''):'<p class="empty">No applications here.</p>';
+  }catch(e){$('#list').innerHTML='<p class="empty">'+esc(e.message)+'</p>'}
+}
+function renderTabs(){
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  $('#tabs').innerHTML=FILTERS.map(f=>`<button class="tab ${f===filter?'act':''}" data-f="${f}">${f?NAMES[f]:'All'}<i>${f?(counts[f]||0):total}</i></button>`).join('');
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;filter=b.dataset.f;loadList()};
+$('#list').onclick=e=>{const r=e.target.closest('.row');if(r){current=+r.dataset.id;loadDetail();loadList()}};
+
+async function act(url,body,okMsg,btn){
+  if(btn)btn.disabled=true;
+  try{
+    const r=await api(url,'POST',body||{});
+    toast(okMsg+(r.email_sent===false?' (email could not be sent, check SMTP settings)':r.email_sent?' · email sent':''));
+    await loadDetail();await loadList();
+  }catch(e){toast(e.message);if(btn)btn.disabled=false}
+}
+
+async function loadDetail(){
+  let d;
+  try{d=await api('/api/admin/verification/applications/'+current)}
+  catch(e){$('#detail').innerHTML='<div class="card t"><p class="empty">'+esc(e.message)+'</p></div>';return}
+  const a=d.application,base='/api/admin/verification/applications/'+a.id;
+  const live=d.interviews.find(i=>i.status==='scheduled');
+  let h=`<div class="card t"><h2>${esc(a.full_name)} <span class="badge b-${a.status}">${NAMES[a.status]}</span></h2>
+  <div class="kv"><b>Email</b><span>${esc(a.email)}</span><b>Phone</b><span>${esc(a.phone)}</span>
+  <b>Address</b><span>${esc(a.address)}, ${esc(a.city)} - ${esc(a.pincode)}</span>
+  <b>Categories</b><span>${esc(a.categories.join(', '))}</span><b>Experience</b><span>${esc(a.experience_years)} years</span>
+  ${a.about?`<b>About</b><span>${esc(a.about)}</span>`:''}<b>Applied on</b><span>${esc(a.applied_at)}</span>
+  ${a.technician_code?`<b>Technician ID</b><span>${esc(a.technician_code)}</span>`:''}</div>
+  <h3>Documents</h3><div class="docs">${d.docs.map(x=>`<a href="/admin/verification/docs/${x.id}" target="_blank" rel="noopener">📎 ${esc({id:'ID proof',address:'Address proof',certificate:'Certificate'}[x.doc_type])} (${Math.round(x.size/1024)} KB)</a>`).join('')||'<span class="empty">No documents</span>'}</div>`;
+
+  if(a.status==='rejected')h+=`<div class="note"><b>Rejected.</b> ${esc(a.reject_reason||'')}</div>`;
+
+  if(a.status==='pending'){
+    h+=`<h3>1. Document verification</h3>
+    <label>Reason (required only when rejecting)<input id="docReason" maxlength="300" placeholder="e.g. ID proof is not clear"></label>
+    <div class="acts"><button class="btn g" id="docOk">Approve documents</button><button class="btn r" id="docNo">Reject application</button></div>`;
+  }
+  if(a.status==='docs_approved'||a.status==='interview_scheduled'){
+    h+=`<h3>2. ${live?'Reschedule or cancel interview':'Schedule interview'}</h3>`;
+    if(live)h+=`<div class="note">Current interview: ${esc(live.date)} at ${esc(live.time)} · ${esc(live.mode)} · ${esc(live.location)}</div>`;
+    h+=`<div class="frm" style="margin-top:10px">
+      <label>Date<input type="date" id="iDate" value="${live?esc(live.date):''}"></label>
+      <label>Time<input type="time" id="iTime" value="${live?esc(live.time):''}"></label>
+      <label>Mode<select id="iMode"><option value="online">Online</option><option value="offline">Offline</option></select></label>
+      <label><span id="iLocLbl">Meeting link</span><input id="iLoc" value="${live?esc(live.location):''}" placeholder="https://meet.google.com/..."></label></div>
+    <div class="acts"><button class="btn" id="iSave">${live?'Reschedule & email':'Schedule & email'}</button>
+    ${live?'<button class="btn r" id="iCancel">Cancel interview</button>':''}</div>`;
+  }
+  if(a.status==='interview_scheduled'){
+    h+=`<h3>3. Interview &amp; skill assessment</h3><p class="empty">Score each category from 1 to 10. A category passes when the average is ${d.pass_score} or more.</p>`;
+    h+=a.categories.map(c=>{const old=d.assessments.find(x=>x.category===c)||{};return `<div class="cat" data-cat="${esc(c)}"><h4>${esc(c)}</h4>
+      <ul>${(d.checklists[c]||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="sc"><label>Knowledge<input type="number" min="1" max="10" data-k="knowledge" value="${old.knowledge||''}"></label>
+      <label>Practical<input type="number" min="1" max="10" data-k="practical" value="${old.practical||''}"></label>
+      <label>Safety<input type="number" min="1" max="10" data-k="safety" value="${old.safety||''}"></label></div>
+      <label>Remarks<input data-k="remarks" maxlength="500" value="${esc(old.remarks||'')}"></label></div>`}).join('');
+    h+=`<label>Final result<select id="aRes"><option value="selected">Selected</option><option value="rejected">Rejected</option></select></label>
+    <label style="margin-top:10px">Overall remarks <span style="font-weight:400;color:var(--mute)">(required when rejecting, shown to the technician)</span><textarea id="aRem" rows="2" maxlength="500"></textarea></label>
+    <div class="acts"><button class="btn" id="aSave">Save result & email</button></div>`;
+  }
+  if(a.status==='selected'){
+    h+=`<h3>4. Final verification</h3><p class="empty">This marks the technician as Verified, emails the PDF letter and unlocks the dashboard.</p>
+    <div class="acts"><button class="btn g" id="verify">Verify & send letter</button></div>`;
+  }
+  if(a.status==='verified'){
+    h+=`<h3>Verification letter</h3><div class="acts"><a class="btn" href="${base}/letter">Download letter (PDF)</a></div>
+    <p class="empty" style="margin-top:8px">Approved for: ${esc(a.approved_categories.join(', '))}</p>`;
+  }
+  if(d.assessments.length&&a.status!=='interview_scheduled'){
+    h+=`<h3>Assessment</h3><table><tr><th>Category</th><th>Knowledge</th><th>Practical</th><th>Safety</th><th>Remarks</th></tr>
+    ${d.assessments.map(x=>`<tr><td>${esc(x.category)}</td><td>${x.knowledge}</td><td>${x.practical}</td><td>${x.safety}</td><td>${esc(x.remarks||'')}</td></tr>`).join('')}</table>
+    ${a.admin_remarks?`<p class="empty">Remarks: ${esc(a.admin_remarks)}</p>`:''}`;
+  }
+  if(d.interviews.length){
+    h+=`<h3>Interview history</h3><table><tr><th>Date</th><th>Time</th><th>Mode</th><th>Status</th></tr>
+    ${d.interviews.map(i=>`<tr><td>${esc(i.date)}</td><td>${esc(i.time)}</td><td>${esc(i.mode)}</td><td>${esc(i.status)}</td></tr>`).join('')}</table>`;
+  }
+  h+='</div>';
+  $('#detail').innerHTML=h;
+
+  const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
+  on('#docOk',e=>act(base+'/documents',{decision:'approve'},'Documents approved',e.target));
+  on('#docNo',e=>act(base+'/documents',{decision:'reject',reason:$('#docReason').value},'Application rejected',e.target));
+  const mode=$('#iMode');
+  if(mode){
+    if(live)mode.value=live.mode;
+    const sync=()=>{$('#iLocLbl').textContent=mode.value==='online'?'Meeting link':'Location';$('#iLoc').placeholder=mode.value==='online'?'https://meet.google.com/...':'Office address'};
+    mode.onchange=sync;sync();
+    $('#iDate').min=new Date().toISOString().slice(0,10);
+  }
+  on('#iSave',e=>act(base+'/interview',{date:$('#iDate').value,time:$('#iTime').value,mode:$('#iMode').value,location:$('#iLoc').value},live?'Interview rescheduled':'Interview scheduled',e.target));
+  on('#iCancel',e=>{if(confirm('Cancel this interview and email the technician?'))act(base+'/interview/cancel',{},'Interview cancelled',e.target)});
+  on('#aSave',e=>{
+    const scores=[...document.querySelectorAll('.cat')].map(c=>{
+      const g=k=>c.querySelector('[data-k='+k+']').value;
+      return {category:c.dataset.cat,knowledge:g('knowledge'),practical:g('practical'),safety:g('safety'),remarks:g('remarks')};
+    }).filter(s=>s.knowledge||s.practical||s.safety);
+    act(base+'/assessment',{result:$('#aRes').value,remarks:$('#aRem').value,scores},'Result saved',e.target);
+  });
+  on('#verify',e=>{if(confirm('Mark this technician as Verified and email the letter?'))act(base+'/verify',{},'Technician verified',e.target)});
+}
+loadList();
+})();
+</script>
+</body>
+</html>
