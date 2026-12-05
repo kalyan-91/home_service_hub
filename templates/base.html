@@ -97,17 +97,91 @@
   </div>
 </div>
 
-{% block content %}{% endblock %}
+<div class="page-body">{% block content %}{% endblock %}</div>
 
-<footer>
-  <div class="wrap">
-    <span>© HomeService OS · Better Services, Happier Homes</span>
+<footer class="ft">
+  {% if current_role != 'technician' and current_role != 'admin' %}
+  <div class="ft-cta">
+    <div class="ft-in ft-cta-in">
+      <div>
+        <h3>Need something fixed at home?</h3>
+        <p>Book a verified technician in a few clicks.</p>
+      </div>
+      <a class="ft-btn" href="/bookings/new?service_id=1">Book a Service <span>&rarr;</span></a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ft-in ft-grid">
+    <div class="ft-col ft-brandcol">
+      <a class="ft-brand" href="/">
+        <span class="ft-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
+        <span>Home<b>Service</b> OS</span>
+      </a>
+      <p>Better services. Happier homes. Book trusted technicians, track every job and pay in one place.</p>
+      <div class="ft-social">
+        <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 00-4 4v2H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg></a>
+        <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/></svg></a>
+        <a href="#" aria-label="X"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+        <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5-4.5-2.5z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="ft-col">
+      <h4>Explore</h4>
+      <a href="/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/technicians">Find Technicians</a>
+      <a href="/#how">How It Works</a>
+    </div>
+
+    <div class="ft-col">
+      <h4>Account</h4>
+      {% if current_user_id %}
+        {% if current_role == 'technician' %}
+          <a href="/technician/dashboard">Dashboard</a>
+          <a href="/technician/jobs/start">My Jobs</a>
+        {% elif current_role == 'admin' %}
+          <a href="/admin/dashboard">Admin dashboard</a>
+        {% else %}
+          <a href="/customer">My Dashboard</a>
+          <a href="/bookings">My Bookings</a>
+          <a href="/payments">Payments</a>
+        {% endif %}
+      {% else %}
+        <a href="/login?role=customer">Customer sign in</a>
+        <a href="/register">Create an account</a>
+        <a href="/login?role=technician">Technician sign in</a>
+        <a href="/register?role=technician">Join as a technician</a>
+      {% endif %}
+    </div>
+
+    <div class="ft-col">
+      <h4>Contact</h4>
+      <a href="/#contact">Contact Us</a>
+      <a href="mailto:support@homeserviceos.com">support@homeserviceos.com</a>
+      <a href="tel:+910000000000">+91 00000 00000</a>
+      <span class="ft-note">Mon – Sat · 8 AM to 8 PM</span>
+    </div>
+  </div>
+
+  <div class="ft-bottom">
+    <div class="ft-in ft-bottom-in">
+      <span>© <span id="ftYear">2026</span> HomeService OS · Better Services, Happier Homes</span>
+      <span class="ft-legal"><a href="#">Terms</a><a href="#">Privacy</a></span>
+    </div>
   </div>
 </footer>
+
+<button type="button" class="ft-top" id="ftTop" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
 <style>
 /* leave room for the sticky header when jumping to #how / #contact */
 html { scroll-padding-top: 90px; }
+
+/* sticky footer: footer sits at the bottom even on short pages */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+.page-body { flex: 1 0 auto; }
 
 /* keep text on one line */
 .brand { white-space: nowrap; }
@@ -188,10 +262,70 @@ html { scroll-padding-top: 90px; }
   .am-card::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .am-menu, .am-trigger .chev { transition: none; } }
+
+/* ---------- footer ---------- */
+footer.ft { flex-shrink: 0; margin-top: 56px; padding: 0; text-align: left; color: #b9c6d4; border-top: 4px solid #e8b630;
+  background: linear-gradient(180deg, #14283a 0%, #0e1c2a 100%); font-family: "Inter", system-ui, sans-serif; }
+.ft-in { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+.ft-cta { background: linear-gradient(135deg, #f2a45e 0%, #e07b39 55%, #d4651f 100%); }
+.ft-cta-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-top: 26px; padding-bottom: 26px; }
+.ft-cta h3 { margin: 0 0 4px; font-size: 1.35rem; color: #fff; }
+.ft-cta p { margin: 0; color: rgba(255,255,255,.9); }
+.ft-btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 12px; font-weight: 800; text-decoration: none;
+  color: #d4651f; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.18); transition: transform .2s ease, box-shadow .2s ease; }
+.ft-btn span { transition: transform .2s ease; }
+.ft-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0,0,0,.25); }
+.ft-btn:hover span { transform: translateX(5px); }
+
+.ft-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 36px; padding-top: 48px; padding-bottom: 36px; }
+.ft-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ft-col h4 { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e8b630; }
+.ft-col > a { position: relative; padding: 5px 0; font-size: 15px; font-weight: 500; color: #c9d5e1; text-decoration: none; transition: color .2s ease, transform .2s ease; }
+.ft-col > a::after { content: ""; position: absolute; left: 0; bottom: 2px; width: 0; height: 2px; background: #e07b39; transition: width .25s ease; }
+.ft-col > a:hover { color: #fff; transform: translateX(4px); }
+.ft-col > a:hover::after { width: 100%; }
+.ft-note { margin-top: 6px; font-size: 13px; color: #8da0b3; }
+
+.ft-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-size: 1.25rem; font-weight: 800; white-space: nowrap; }
+.ft-brand b { color: #e8a24f; }
+.ft-logo { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: #e07b39; }
+.ft-logo svg { width: 21px; height: 21px; }
+.ft-brandcol p { margin: 14px 0 18px; max-width: 320px; line-height: 1.6; font-size: 15px; color: #9fb0c1; }
+.ft-social { display: flex; gap: 10px; }
+.ft-social a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.08); transition: transform .2s ease, background .2s ease; }
+.ft-social svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ft-social a:hover { background: #e07b39; transform: translateY(-4px) rotate(-6deg); }
+
+.ft-bottom { border-top: 1px solid rgba(255,255,255,.1); }
+.ft-bottom-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 18px; padding-bottom: 18px; font-size: 14px; color: #8da0b3; }
+.ft-legal { display: flex; gap: 18px; }
+.ft-legal a { color: #8da0b3; text-decoration: none; }
+.ft-legal a:hover { color: #fff; }
+
+.ft-top { position: fixed; right: 22px; bottom: 22px; z-index: 900; width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer;
+  background: linear-gradient(135deg, #f2a45e, #e07b39 55%, #d4651f); box-shadow: 0 10px 22px rgba(224,123,57,.45);
+  opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease, visibility .25s; }
+.ft-top.show { opacity: 1; visibility: visible; transform: none; }
+.ft-top:hover { transform: translateY(-3px); }
+.ft-top svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 900px) { .ft-grid { grid-template-columns: 1fr 1fr; } .ft-brandcol { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .ft-grid { grid-template-columns: 1fr; gap: 26px; } .ft-cta-in { text-align: center; justify-content: center; } }
 </style>
 
 <script>
 (function () {
+  /* footer: back-to-top button and current year */
+  var up = document.getElementById("ftTop");
+  if (up) {
+    window.addEventListener("scroll", function () { up.classList.toggle("show", window.scrollY > 400); });
+    up.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  }
+  var yr = document.getElementById("ftYear");
+  if (yr) yr.textContent = new Date().getFullYear();
+
+  /* account menu */
   var box = document.querySelector("#main-nav .am");
   if (!box) return;
   var btn = box.querySelector(".am-trigger");
