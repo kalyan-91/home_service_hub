@@ -312,10 +312,53 @@ footer.ft { flex-shrink: 0; margin-top: 56px; padding: 0; text-align: left; colo
 
 @media (max-width: 900px) { .ft-grid { grid-template-columns: 1fr 1fr; } .ft-brandcol { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .ft-grid { grid-template-columns: 1fr; gap: 26px; } .ft-cta-in { text-align: center; justify-content: center; } }
+
+/* ---------- mobile: no sideways scroll + hamburger menu ---------- */
+html, body { max-width: 100%; overflow-x: clip; }
+
+@media (max-width: 900px) {
+  .top { position: sticky; top: 0; z-index: 500; }
+  .top .wrap { position: relative; display: flex; align-items: center; justify-content: space-between; }
+
+  /* hamburger button */
+  .top .menu-toggle {
+    display: inline-flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); cursor: pointer;
+  }
+  .top .menu-toggle span { display: block; width: 22px; height: 2px; margin: 0; background: #fff; border-radius: 2px; transition: transform .2s ease, opacity .2s ease; }
+  .top .menu-toggle.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .top .menu-toggle.open span:nth-child(2) { opacity: 0; }
+  .top .menu-toggle.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* the menu: hidden until the button is tapped */
+  .top #main-nav {
+    display: none !important; position: absolute; top: 100%; left: 0; right: 0; z-index: 500;
+    flex-direction: column; align-items: stretch; gap: 4px; padding: 14px 16px 20px;
+    background: #14283a; border-top: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 30px rgba(0,0,0,.35);
+    max-height: calc(100vh - 70px); overflow-y: auto;
+  }
+  .top #main-nav.open { display: flex !important; }
+  .top #main-nav > a { padding: 13px 14px; font-size: 16px; }
+  .top #main-nav > a .ni { display: inline-block; }
+  .top #main-nav > a.nav-cta { justify-content: center; margin-top: 6px; }
+}
 </style>
 
 <script>
 (function () {
+  /* mobile menu button */
+  var tg = document.getElementById("menu-toggle"), mn = document.getElementById("main-nav");
+  if (tg && mn) {
+    tg.addEventListener("click", function () {
+      var o = mn.classList.toggle("open");
+      tg.classList.toggle("open", o);
+      tg.setAttribute("aria-expanded", o ? "true" : "false");
+    });
+    mn.addEventListener("click", function (e) {
+      if (e.target.closest("a")) { mn.classList.remove("open"); tg.classList.remove("open"); }
+    });
+  }
+
   /* footer: back-to-top button and current year */
   var up = document.getElementById("ftTop");
   if (up) {
