@@ -93,8 +93,10 @@ def create_app():
     # window.CURRENT_USER_ID = {{ current_user_id | tojson }};
     @app.context_processor
     def inject_user():
-        return {"current_user_id": session.get("user_id")}
-
+        return {
+            "current_user_id": session.get("user_id"),
+            "current_role": session.get("role"),
+        }
     # Base link opens the navigation hub page (templates/base.html)
     @app.route("/")
     def home():
