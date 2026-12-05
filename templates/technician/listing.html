@@ -1,13 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Technicians — HomeService OS</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles/css/styles.css">
+{% extends "base.html" %}
+{% block title %}Technicians — HomeService OS{% endblock %}
+
+{% block head %}
 <style>
 :root {
   --tc-navy: #14283a; --tc-blue: #0f4c81; --tc-orange: #e07b39;
@@ -35,7 +29,7 @@
 .tc-search input:focus { border-color: var(--tc-gold); }
 
 /* ---------- Layout ---------- */
-.tc-page { max-width: 1100px; margin: 0 auto; padding: 36px 20px 72px; }
+.tc-page { max-width: 1100px; margin: 0 auto; padding: 36px 20px 24px; }
 .tc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 26px; }
 .tc-chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .tc-chip {
@@ -120,32 +114,11 @@
 .tc-state small { display: block; margin-top: 10px; word-break: break-all; }
 .tc-state button { margin-top: 14px; padding: 10px 20px; font: inherit; font-weight: 700; color: #fff; background: var(--tc-orange); border: 0; border-radius: 10px; cursor: pointer; }
 
-.tc-foot { text-align: center; padding: 22px 20px; color: #fff; background: #0f1e2c; }
-
 @media (prefers-reduced-motion: reduce) { .tc-card, .tc-skel { animation: none; } }
 </style>
-</head>
-<body>
+{% endblock %}
 
-<div class="top" id="top">
-  <div class="wrap">
-    <a class="brand" href="/">
-      <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
-      <span>Home<b>Service</b> OS</span>
-    </a>
-    <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
-      <span></span><span></span><span></span>
-    </button>
-    <nav id="main-nav" aria-label="Main navigation">
-      <a href="/services">Services</a>
-      <a href="/technicians">Technicians</a>
-      <a href="/bookings">Bookings</a>
-      <a href="/customer">My account</a>
-      <a href="/bookings/new?service_id=1">Book a service</a>
-    </nav>
-  </div>
-</div>
-
+{% block content %}
 <!-- shared gradient for half-filled stars -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -180,10 +153,11 @@
     <div class="tc-skel"></div><div class="tc-skel"></div><div class="tc-skel"></div>
   </div>
 </main>
+{% endblock %}
 
-<div class="tc-foot">© HomeService OS · Better Services, Happier Homes</div>
-
+{% block scripts %}
 <script src="/styles/js/home.js"></script>
+{% raw %}
 <script>
 (function () {
   // The page tries these URLs in order and uses the first one that returns a list.
@@ -314,5 +288,5 @@
     });
 })();
 </script>
-</body>
-</html>
+{% endraw %}
+{% endblock %}
