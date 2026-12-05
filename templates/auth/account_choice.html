@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My account — HomeService OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --navy:#14283a; --blue:#0f4c81; --orange:#e07b39; --gold:#e8b630; --muted:#5b6470; }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; font-family:"Inter",system-ui,sans-serif; color:var(--navy);
+  background: radial-gradient(circle at 20% 0%, #1d3b57 0%, #14283a 55%, #0e1c2a 100%); }
+.top { display:flex; justify-content:center; padding:28px 20px 0; }
+.brand { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-size:1.35rem; font-weight:800; }
+.brand .logo { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:var(--orange); }
+.brand .logo svg { width:22px; height:22px; }
+.brand b { color:var(--orange); }
+
+.wrap { max-width:860px; margin:0 auto; padding:40px 20px 60px; text-align:center; }
+.wrap h1 { margin:0 0 8px; font-size:2.2rem; color:#fff; animation: up .5s ease both; }
+.wrap > p { margin:0 0 36px; color:#b9c6d4; font-size:1.05rem; animation: up .5s .08s ease both; }
+
+.cards { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.card { position:relative; display:block; padding:34px 26px 28px; text-decoration:none; color:var(--navy); text-align:center;
+  background:#fffdf8; border-radius:22px; border-bottom:5px solid transparent; box-shadow:0 18px 40px rgba(0,0,0,.28);
+  transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease; animation: up .55s ease both; }
+.card:nth-child(2) { animation-delay:.12s; }
+.card:hover { transform:translateY(-8px); border-color:var(--orange); box-shadow:0 26px 54px rgba(0,0,0,.38); }
+.ico { display:inline-flex; align-items:center; justify-content:center; width:84px; height:84px; margin-bottom:16px; border-radius:24px;
+  background:linear-gradient(135deg,#fff3e6,#ffe0c2); transition:transform .3s ease; }
+.card:hover .ico { transform:scale(1.1) rotate(-4deg); }
+.ico svg { width:42px; height:42px; fill:none; stroke:var(--orange); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.card h2 { margin:0 0 6px; font-size:1.4rem; }
+.card p { margin:0 0 18px; color:var(--muted); line-height:1.5; font-size:.98rem; }
+.go { display:inline-block; padding:11px 22px; border-radius:12px; font-weight:800; color:#fff;
+  background:linear-gradient(135deg,#f2a45e 0%,#e07b39 55%,#d4651f 100%); box-shadow:0 8px 18px rgba(224,123,57,.4); }
+.card:hover .go { box-shadow:0 12px 24px rgba(224,123,57,.55); }
+
+.admin { margin-top:30px; font-size:14px; color:#9fb0c1; }
+.admin a { color:var(--gold); font-weight:700; text-decoration:none; }
+.admin a:hover { text-decoration:underline; }
+.back { display:inline-block; margin-top:14px; color:#9fb0c1; font-size:14px; text-decoration:none; }
+.back:hover { color:#fff; }
+
+@keyframes up { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+@media (max-width:700px) { .cards { grid-template-columns:1fr; } .wrap h1 { font-size:1.7rem; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="/">
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
+    <span>Home<b>Service</b> OS</span>
+  </a>
+</div>
+
+<main class="wrap">
+  <h1>Who is signing in?</h1>
+  <p>Choose your account type to continue.</p>
+
+  <div class="cards">
+    <a class="card" href="/login?role=customer&next=/customer">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>
+      <h2>I'm a Customer</h2>
+      <p>Book technicians, track your jobs and pay in one place.</p>
+      <span class="go">Continue as customer →</span>
+    </a>
+
+    <a class="card" href="/login?role=technician&next=/technician/dashboard">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></span>
+      <h2>I'm a Technician</h2>
+      <p>See your assigned jobs, start work with OTP and get paid.</p>
+      <span class="go">Continue as technician →</span>
+    </a>
+  </div>
+
+  <div class="admin">Are you an admin? <a href="/admin/login">Admin sign in</a></div>
+  <a class="back" href="/">← Back to home</a>
+</main>
+</body>
+</html>
