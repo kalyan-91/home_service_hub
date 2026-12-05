@@ -24,11 +24,75 @@
       <span></span><span></span><span></span>
     </button>
     <nav id="main-nav" aria-label="Main navigation">
-      <a href="/services">Services</a>
-      <a href="/technicians">Technicians</a>
-      <a href="/bookings">Bookings</a>
-      <a href="/account">My account</a>
-      <a href="/bookings/new?service_id=1">Book a service</a>
+      <a href="/" class="{{ 'on' if request.path == '/' }}">
+        <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Home
+      </a>
+      <a href="/services" class="{{ 'on' if request.path.startswith('/services') }}">
+        <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>Services
+      </a>
+      <a href="/technicians" class="{{ 'on' if request.path.startswith('/technicians') }}">
+        <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .7 3.5 2.6 3.5 5.2"/></svg>Find Technicians
+      </a>
+      {% if current_role == 'technician' %}
+        <a href="/technician/jobs/start" class="{{ 'on' if request.path.startswith('/technician/jobs') }}">
+          <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>My Jobs
+        </a>
+      {% else %}
+        <a href="/bookings" class="{{ 'on' if request.path == '/bookings' or (request.path.startswith('/bookings/') and not request.path.startswith('/bookings/new')) }}">
+          <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>My Bookings
+        </a>
+      {% endif %}
+      <a href="/#how">
+        <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>How It Works
+      </a>
+      <a href="/#contact">
+        <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>Contact Us
+      </a>
+      {% if current_role != 'technician' and current_role != 'admin' %}
+        <a class="nav-cta" href="/bookings/new?service_id=1">Book a Service</a>
+      {% endif %}
+
+      <!-- Account menu (server-rendered, changes with login state) -->
+      <div class="am">
+        {% if current_user_id %}
+        <button type="button" class="am-trigger" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span>My account</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="am-menu"><div class="am-card">
+          <div class="am-h">Signed in as {{ current_role or 'user' }}</div>
+          {% if current_role == 'technician' %}
+            <a class="am-row" href="/technician/dashboard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>Dashboard<span class="go">&rsaquo;</span></a>
+            <a class="am-row" href="/technician/jobs/start"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></span>My jobs<span class="go">&rsaquo;</span></a>
+            <a class="am-row" href="/technician/profile"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>Profile<span class="go">&rsaquo;</span></a>
+          {% elif current_role == 'admin' %}
+            <a class="am-row" href="/admin/dashboard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>Admin dashboard<span class="go">&rsaquo;</span></a>
+          {% else %}
+            <a class="am-row" href="/customer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg></span>My dashboard<span class="go">&rsaquo;</span></a>
+            <a class="am-row" href="/bookings"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>My bookings<span class="go">&rsaquo;</span></a>
+            <a class="am-row" href="/payments"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Payments<span class="go">&rsaquo;</span></a>
+          {% endif %}
+          <div class="am-sep"></div>
+          <button type="button" class="am-row am-logout" id="amLogout"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></span>Log out</button>
+        </div></div>
+        {% else %}
+        <button type="button" class="am-trigger" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span>Sign in</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="am-menu"><div class="am-card">
+          <a class="am-signin" href="/account">Sign in</a>
+          <p class="am-new">New to HomeService OS? <a href="/register">Start here</a></p>
+          <div class="am-sep"></div>
+          <div class="am-h">Sign in as</div>
+          <a class="am-row" href="/login?role=customer&next=/customer"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>Customer<span class="go">&rsaquo;</span></a>
+          <a class="am-row" href="/login?role=technician&next=/technician/dashboard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></span>Technician<span class="go">&rsaquo;</span></a>
+          <a class="am-foot" href="/register?role=technician">Are you a professional? <b>Join as a technician</b></a>
+        </div></div>
+        {% endif %}
+      </div>
     </nav>
   </div>
 </div>
@@ -41,8 +105,19 @@
   </div>
 </footer>
 
-<!-- Account menu: one "Sign in" button with a dropdown (shows on hover or click) -->
 <style>
+/* nav links with icons */
+#main-nav > a { display: inline-flex; align-items: center; gap: 7px; }
+#main-nav > a .ni { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+/* highlight the current page link */
+#main-nav > a.on { color: #fff; background: rgba(224,123,57,.22); border-radius: 10px; }
+/* Book a Service button */
+#main-nav > a.nav-cta { color: #fff; font-weight: 700; border-radius: 10px; background: linear-gradient(135deg, #f2a45e, #e07b39 55%, #d4651f); box-shadow: 0 6px 16px rgba(224,123,57,.4); }
+#main-nav > a.nav-cta:hover { transform: translateY(-1px); }
+/* hide icons on medium screens so the bar stays tidy */
+@media (min-width: 901px) and (max-width: 1180px) { #main-nav > a .ni { display: none; } }
+
+/* account menu */
 .am { position: relative; display: inline-flex; align-items: center; margin-left: 14px; padding-left: 20px; border-left: 1px solid rgba(255,255,255,.2); }
 #main-nav .am-trigger {
   display: inline-flex; align-items: center; gap: 9px; padding: 10px 18px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1;
@@ -67,7 +142,6 @@
   content: ""; position: absolute; top: -11px; right: 46px; width: 18px; height: 18px; background: #e8b630;
   transform: rotate(45deg); border-radius: 3px;
 }
-/* reset: stops the menu's blue last-link style from leaking into the dropdown */
 #main-nav .am-card a { text-decoration: none; background: transparent; box-shadow: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
 #main-nav .am-card a.am-signin {
   display: block; padding: 13px 16px; border-radius: 12px; text-align: center; font-size: 16px; font-weight: 700; color: #fff;
@@ -80,16 +154,23 @@
 #main-nav .am-card .am-new a:hover { text-decoration: underline; }
 .am-sep { height: 1px; margin: 16px 0 12px; background: #ece4d2; }
 .am-h { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a95a3; }
-#main-nav .am-card a.am-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; margin: 0 -10px; border-radius: 10px; color: #14283a; font-weight: 600; font-size: 15px; transition: background .15s ease; }
-#main-nav .am-card a.am-row:hover { background: #f5eedd; }
+#main-nav .am-card a.am-row, #main-nav .am-card button.am-row {
+  display: flex; align-items: center; gap: 12px; width: calc(100% + 20px); padding: 9px 10px; margin: 0 -10px; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; font-weight: 600; font-size: 15px; color: #14283a; text-align: left; cursor: pointer; transition: background .15s ease;
+}
+#main-nav .am-card a.am-row:hover, #main-nav .am-card button.am-row:hover { background: #f5eedd; }
+#main-nav .am-card button.am-logout { color: #b42318; }
 .am-row .ic { display: flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #fff3e6, #ffe3c7); }
 .am-row .ic svg { width: 18px; height: 18px; fill: none; stroke: #e07b39; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.am-logout .ic { background: #fde8e4; }
+.am-logout .ic svg { stroke: #b42318; }
 .am-row .go { margin-left: auto; color: #b3bac4; font-weight: 700; }
 #main-nav .am-card a.am-foot { display: block; margin-top: 10px; padding-top: 12px; border-top: 1px solid #ece4d2; font-size: 13px; color: #5b6470; background: transparent; }
 #main-nav .am-card a.am-foot b { color: #e07b39; }
 #main-nav .am-card a.am-foot:hover b { text-decoration: underline; }
 
 @media (max-width: 900px) {
+  #main-nav > a { display: flex; }
   .am { display: block; width: 100%; margin: 12px 0 0; padding: 14px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.2); }
   #main-nav .am-trigger { width: 100%; justify-content: center; }
   .am-menu { position: static; display: none; width: 100%; padding-top: 12px; visibility: visible; opacity: 1; transform: none; }
@@ -101,37 +182,20 @@
 
 <script>
 (function () {
-  var nav = document.getElementById("main-nav");
-  if (!nav) return;
-  var I = {
-    user:  '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
-    tool:  '<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',
-    shield:'<path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
-    chev:  '<path d="M6 9l6 6 6-6"/>'
-  };
-  function svg(p, cls) { return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + p + '</svg>'; }
-
-  var box = document.createElement("div");
-  box.className = "am";
-  box.innerHTML =
-    '<button type="button" class="am-trigger" aria-haspopup="true" aria-expanded="false">' +
-      svg(I.user) + '<span>Sign in</span>' + svg(I.chev, "chev") + '</button>' +
-    '<div class="am-menu"><div class="am-card">' +
-      '<a class="am-signin" href="/login">Sign in</a>' +
-      '<p class="am-new">New to HomeService OS? <a href="/register">Start here</a></p>' +
-      '<div class="am-sep"></div>' +
-      '<div class="am-h">Sign in as</div>' +
-      '<a class="am-row" href="/login?role=customer"><span class="ic">' + svg(I.user) + '</span>Customer<span class="go">&rsaquo;</span></a>' +
-      '<a class="am-row" href="/login?role=technician"><span class="ic">' + svg(I.tool) + '</span>Technician<span class="go">&rsaquo;</span></a>' +
-      '<a class="am-foot" href="/register?role=technician">Are you a professional? <b>Join as a technician</b></a>' +
-    '</div></div>';
-  nav.appendChild(box);
-
+  var box = document.querySelector("#main-nav .am");
+  if (!box) return;
   var btn = box.querySelector(".am-trigger");
   function setOpen(o) { box.classList.toggle("open", o); btn.setAttribute("aria-expanded", o ? "true" : "false"); }
   btn.addEventListener("click", function (e) { e.stopPropagation(); setOpen(!box.classList.contains("open")); });
   document.addEventListener("click", function (e) { if (!box.contains(e.target)) setOpen(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+
+  var out = document.getElementById("amLogout");
+  if (out) out.addEventListener("click", function () {
+    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" })
+      .catch(function () {})
+      .then(function () { location.href = "/"; });
+  });
 })();
 </script>
 
