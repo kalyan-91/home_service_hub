@@ -140,6 +140,18 @@ def create_app():
             "customer/customer_remote.html",
             relationships=["Family member", "Friend", "Neighbour", "Tenant", "Employee", "Caretaker", "Other"],
         )
+
+    @app.route("/account")
+    def account_page():
+        if "user_id" in session:
+            role = session.get("role")
+            if role == "technician":
+                return redirect("/technician/dashboard")
+            if role == "admin":
+                return redirect("/admin/dashboard")
+            return redirect("/customer")
+        return render_template("auth/account_choice.html")
+        
     @app.route("/customer")
     def customer_page():
         if "user_id" not in session or session.get("role") != "customer":
