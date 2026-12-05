@@ -35,6 +35,7 @@ from werkzeug.utils import secure_filename
 from database.connection import get_pool
 from services.maintenance import create_reminder_after_service
 from services.assignment import release_and_reassign, expire_stale_assignments
+from routes.technician_verification import is_verified
 
 SESSION_USER_KEY = "user_id"
 SESSION_ROLE_KEY = "role"
@@ -142,6 +143,8 @@ def technician_required(fn):
             return err("Please sign in", 401)
         if session.get(SESSION_ROLE_KEY) != "technician":
             return err("Technicians only", 403)
+        if not is_verified(uid):
+            return err("Your technician application is not verified yet", 403)
         return fn(uid, *a, **k)
     return wrapper
 
@@ -259,10 +262,12 @@ def build_state(tid):
 @technician_bp.route("/technician/dashboard")
 def dashboard_page():
     if not session.get(SESSION_USER_KEY):
-        return redirect("/technician/login")
+        return redirect("/login")
     if session.get(SESSION_ROLE_KEY) != "technician":
         return redirect("/")
-    return render_template("dashboards/technician_dashboard.html")
+    if not is_verified(session.get(SESSION_USER_KEY)):
+        return redirect("/technician/apply")
+    return render_template("technician/dashboard.html")
 
 @technician_bp.get("/api/technician/state")
 @technician_required
