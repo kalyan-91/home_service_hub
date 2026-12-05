@@ -118,24 +118,29 @@ def _register(role, data):
 
     return jsonify({"message": "Account created", "user_id": user_id, "role": role}), 201
 
+def _payload():
+    """Read the sign-up data whether it was sent as JSON or as a form."""
+    data = request.get_json(force=True, silent=True)
+    if not data:
+        data = request.form.to_dict()
+    return data or {}
 
 @auth_bp.route("/register", methods=["POST"])
 def register():
     """Used by the /register page. Body: { role, name, email, phone, password, ... }"""
-    data = request.get_json(force=True, silent=True) or {}
+    data = _payload()
     return _register((data.get("role") or "customer").strip().lower(), data)
 
 
 @auth_bp.route("/register/customer", methods=["POST"])
 def register_customer():
-    return _register("customer", request.get_json(force=True, silent=True) or {})
+    return _register("customer", _payload())
 
 
 @auth_bp.route("/register/technician", methods=["POST"])
 def register_technician():
-    return _register("technician", request.get_json(force=True, silent=True) or {})
-
-
+    return _register("technician", _payload())
+    
 # --------------------------------------------------------------------- login
 def _authenticate(identifier, password):
     """identifier = email OR 10-digit mobile number.
