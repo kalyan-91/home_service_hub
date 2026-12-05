@@ -66,6 +66,15 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
 
 .au-sec { margin: 6px 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a95a3; }
 
+/* Technician skills + verification documents */
+.au-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.au-chip { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 14px; font-weight: 600;
+  background: #fff; border: 1.5px solid #dccfb3; border-radius: 10px; cursor: pointer; }
+.au-chip:has(input:checked) { border-color: var(--orange); background: #fff3e6; color: var(--orange); }
+.au-chip input { accent-color: var(--orange); }
+.au-input input[type="file"] { padding: 10px; font-size: 14px; }
+.au-help { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+
 /* "Use my current location" */
 .au-geo { margin: -4px 0 16px; }
 .au-geo-btn {
@@ -204,6 +213,32 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
         <div class="au-input"><input id="years" type="number" min="0" max="60" placeholder="e.g. 4"></div>
       </div>
 
+      <!-- Technician sign up only: skills + verification documents -->
+      <div id="f-skills" hidden>
+        <div class="au-sec">Your skills (select at least one)</div>
+        <div class="au-skills" id="skills">
+          <label class="au-chip"><input type="checkbox" value="Electrician"> Electrician</label>
+          <label class="au-chip"><input type="checkbox" value="Plumber"> Plumber</label>
+          <label class="au-chip"><input type="checkbox" value="AC Repair"> AC Repair</label>
+          <label class="au-chip"><input type="checkbox" value="Appliance Repair"> Appliance Repair</label>
+          <label class="au-chip"><input type="checkbox" value="Carpenter"> Carpenter</label>
+          <label class="au-chip"><input type="checkbox" value="Painter"> Painter</label>
+          <label class="au-chip"><input type="checkbox" value="Cleaning"> Cleaning</label>
+          <label class="au-chip"><input type="checkbox" value="Pest Control"> Pest Control</label>
+        </div>
+
+        <div class="au-sec">Verification documents</div>
+        <div class="au-field">
+          <label for="idproof">ID proof (Aadhaar / PAN / Driving licence)</label>
+          <div class="au-input"><input id="idproof" type="file" accept=".jpg,.jpeg,.png,.pdf"></div>
+        </div>
+        <div class="au-field">
+          <label for="cert">Skill certificate / work proof</label>
+          <div class="au-input"><input id="cert" type="file" accept=".jpg,.jpeg,.png,.pdf"></div>
+          <p class="au-help">ITI / trade certificate, experience letter or company ID. JPG, PNG or PDF, max 3 MB each. Your account is activated after admin review.</p>
+        </div>
+      </div>
+
       <button type="submit" class="au-btn" id="submit">Continue</button>
       <p class="au-fine" id="fine">By continuing, you agree to the HomeService OS terms of use.</p>
     </form>
@@ -266,11 +301,12 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     show($("f-address-block"), isReg);
     show($("f-addr"), isReg && !isTech);                 // house / street: customers
     show($("f-years"), isReg && isTech);                 // experience: technicians only
+    show($("f-skills"), isReg && isTech);                // skills + documents: technicians only
     $("addr-title").textContent = isTech ? "Where you work" : "Your address";
 
     $("password").autocomplete = isReg ? "new-password" : "current-password";
     $("password").placeholder = isReg ? "At least 6 characters" : "Your password";
-    submit.textContent = isReg ? "Create account" : "Continue";
+    submit.textContent = isReg ? (isTech ? "Submit for verification" : "Create account") : "Continue";
     $("fine").textContent = isReg
       ? "By creating an account, you agree to the HomeService OS terms of use."
       : "By continuing, you agree to the HomeService OS terms of use.";
@@ -324,6 +360,7 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     if (!password) return fail("Please enter your password.");
 
     var body = { role: role, email: email, identifier: email, password: password };
+    var files = null;   // only set for technician sign up
 
     if (isReg) {
       var name = $("name").value.trim(), phone = $("phone").value.trim();
@@ -343,9 +380,22 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
 
       body.name = name; body.phone = phone; body.city = city; body.pincode = pincode;
       if (coords) { body.latitude = coords.lat; body.longitude = coords.lng; }
+
       if (isTech) {
+        var skills = Array.prototype.map.call(
+          document.querySelectorAll("#skills input:checked"), function (i) { return i.value; });
+        var idFile = $("idproof").files[0], certFile = $("cert").files[0];
+        var MAX = 3 * 1024 * 1024;
+
+        if (!skills.length) return fail("Please select at least one skill.");
+        if (!idFile) return fail("Please upload your ID proof.");
+        if (!certFile) return fail("Please upload your skill certificate or work proof.");
+        if (idFile.size > MAX || certFile.size > MAX) return fail("Each file must be 3 MB or smaller.");
+
         body.service_area = city + " " + pincode;
         body.years_experience = Number($("years").value) || 0;
+        body.skills = skills;
+        files = { id_proof: idFile, certificate: certFile };
       }
     }
 
@@ -353,17 +403,28 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     var label = submit.textContent;
     submit.textContent = "Please wait…";
 
-    fetch(isReg ? API.register : API.login, {
-      method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify(body)
-    })
+    // Technicians send files (multipart); everyone else still sends JSON.
+    var opts = { method: "POST", credentials: "same-origin", headers: { "Accept": "application/json" } };
+    if (files) {
+      var fd = new FormData();
+      Object.keys(body).forEach(function (k) {
+        fd.append(k, Array.isArray(body[k]) ? JSON.stringify(body[k]) : body[k]);
+      });
+      fd.append("id_proof", files.id_proof);
+      fd.append("certificate", files.certificate);
+      opts.body = fd;   // browser sets the multipart header itself
+    } else {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+
+    fetch(isReg ? API.register : API.login, opts)
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
       })
       .then(function (res) {
         if (!res.ok) throw new Error(res.data.error || res.data.message || ("Something went wrong (HTTP " + res.status + ")."));
-        if (isReg) { location.href = "/login?role=" + role + "&registered=1"; return; }
+        if (isReg) { location.href = "/login?role=" + role + "&registered=1" + (isTech ? "&pending=1" : ""); return; }
         var next = params.get("next");
         location.href = (next && next.charAt(0) === "/") ? next : (res.data.redirect || HOME[role]);
       })
@@ -372,7 +433,9 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
 
   if (params.get("registered") === "1") {
     window.addEventListener("DOMContentLoaded", function () {
-      $("sub").textContent = "Account created. Please sign in.";
+      $("sub").textContent = params.get("pending") === "1"
+        ? "Application submitted. We'll verify your documents, and you can sign in once approved."
+        : "Account created. Please sign in.";
     });
   }
   paint();
