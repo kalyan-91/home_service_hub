@@ -386,9 +386,15 @@ $('#onlineSw').removeAttribute('tabindex');  // status indicator only; presence 
 setOnline(true)
   .then(()=>load(true))
   .catch(e=>{if(e.message!=='auth')toast('Could not load your data: '+e.message)});
-setInterval(()=>{
+/*setInterval(()=>{
   if(document.hidden)return;
   api('/api/technician/heartbeat',{method:'POST'}).catch(()=>{});
-},60000);
+},60000);*/
+  setInterval(()=>{
+  if(document.hidden)return;
+  api('/api/technician/heartbeat',{method:'POST'}).catch(()=>{});
+  // Refresh only the requests, header and schedule, so typed inputs are not lost
+  api('/api/technician/state').then(d=>{ S=d; renderHead(); renderHome(); }).catch(()=>{});
+},10000);
 })();
 </script>
