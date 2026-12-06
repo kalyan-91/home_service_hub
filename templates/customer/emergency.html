@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Need help now</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f7f7f8; color: #222; }
+  header { background: #fff; padding: 16px 20px; border-bottom: 1px solid #e5e5e5; }
+  header h1 { margin: 0; font-size: 20px; }
+  .back { display: inline-block; margin-bottom: 8px; color: #0f4c81; font-weight: 600; text-decoration: none; font-size: 14px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px; }
+  .panel { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .sos { background: #b91c1c; color: #fff; border: 0; border-radius: 16px; padding: 22px; width: 100%; font-size: 22px; font-weight: 800; cursor: pointer; }
+  .sos:disabled { opacity: .5; cursor: not-allowed; }
+  label { display: block; font-size: 14px; color: #555; margin: 12px 0 6px; }
+  select, textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+  .btn { padding: 10px 14px; border-radius: 9px; border: 1px solid #ccc; background: #fff; font-weight: 600; cursor: pointer; }
+  .quote { font-size: 18px; font-weight: 700; margin-top: 10px; }
+  .muted { font-size: 13px; color: #666; margin-top: 4px; }
+  .status { font-size: 16px; font-weight: 600; }
+  .err { margin-top: 10px; font-size: 14px; color: #b91c1c; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/customer">← Back to My account</a>
+  <h1>Need help now</h1>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <p class="muted">For urgent problems such as a burst pipe or power failure. We alert the nearest free technician. The emergency surcharge is shown before you confirm.</p>
+
+    <label for="service">What do you need?</label>
+    <select id="service"><option value="">Loading services...</option></select>
+    <div class="quote" id="quote"></div>
+
+    <label>Your location</label>
+    <button class="btn" id="gps" type="button">Use my current location</button>
+    <div class="muted" id="loc">Location is required so we can find the nearest technician.</div>
+
+    <label for="address">Address details (flat, street, landmark)</label>
+    <textarea id="address" rows="2" placeholder="Flat 302, near the temple"></textarea>
+  </div>
+
+  <button class="sos" id="send" type="button" disabled>NEED HELP NOW</button>
+  <div class="err" id="err"></div>
+
+  <div class="panel" id="tracker" hidden style="margin-top:16px">
+    <div class="status" id="status-text"></div>
+    <div class="muted" id="status-sub"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let loc = null, sending = false, pollTimer = null, bookingId = null;
+let quotes = {};
+
+function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+
+async function api(url, opt = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opt });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+
+function refreshButton() {
+  $('send').disabled = sending || !loc || !$('service').value;
+}
+
+async function loadServices() {
+  const list = await api('/customer/api/emergency/services');
+  list.forEach(s => quotes[s.service_id] = s);
+  $('service').innerHTML = '<option value="">Choose a service</option>' +
+    list.map(s => `<option value="${s.service_id}">${esc(s.name)}</option>`).join('');
+}
+
+$('service').onchange = () => {
+  const q = quotes[$('service').value];
+  $('quote').innerHTML = q
+    ? `Estimated total ₹${q.total_low} – ₹${q.total_high}
+       <div class="muted">Includes ${q.surcharge_pct}% emergency surcharge on the ₹${q.base_low} – ₹${q.base_high} base price.</div>`
+    : '';
+  refreshButton();
+};
+
+$('gps').onclick = () => {
+  if (!navigator.geolocation) { $('err').textContent = 'This phone cannot read location.'; return; }
+  $('loc').textContent = 'Getting your location...';
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      loc = { lat: p.coords.latitude, lng: p.coords.longitude };
+      $('loc').textContent = `Location set: ${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`;
+      refreshButton();
+    },
+    () => { $('loc').textContent = 'Allow location access to continue.'; },
+    { enableHighAccuracy: true, timeout: 15000 });
+};
+
+$('send').onclick = async () => {
+  if (sending) return;
+  sending = true; refreshButton();
+  $('send').textContent = 'Sending...';
+  $('err').textContent = '';
+  try {
+    const d = await api('/customer/api/emergency', {
+      method: 'POST',
+      body: JSON.stringify({
+        service_id: $('service').value, latitude: loc.lat, longitude: loc.lng,
+        address: $('address').value
+      })
+    });
+    bookingId = d.booking_id;
+    $('send').textContent = 'Request sent';
+    $('tracker').hidden = false;
+    $('status-text').textContent = d.message;
+    startPolling();
+  } catch (e) {
+    $('err').textContent = e.message;
+    sending = false; $('send').textContent = 'NEED HELP NOW'; refreshButton();
+  }
+};
+
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const s = await api('/customer/api/emergency/' + bookingId);
+      $('status-text').textContent = s.message;
+      $('status-sub').textContent = `${s.service} · ₹${s.total}`;
+      if (s.status !== 'Pending') clearInterval(pollTimer);
+    } catch (e) { /* keep trying */ }
+  }, 5000);
+}
+
+loadServices().catch(e => { $('err').textContent = e.message; });
+</script>
+</body>
+</html>
