@@ -36,6 +36,7 @@ from database.connection import get_pool
 from services.maintenance import create_reminder_after_service
 from services.assignment import release_and_reassign, expire_stale_assignments
 from routes.technician_verification import is_verified
+from services.emergency import expire_emergencies, get_open_alerts, has_open_alert, accept_emergency, decline_emergency
 
 SESSION_USER_KEY = "user_id"
 SESSION_ROLE_KEY = "role"
@@ -269,6 +270,7 @@ def dashboard_page():
         return redirect("/technician/apply")
     return render_template("technician/dashboard.html")
 
+
 @technician_bp.get("/api/technician/state")
 @technician_required
 def api_state(tid):
@@ -278,7 +280,24 @@ def api_state(tid):
         expire_stale_assignments()  # move jobs nobody answered to the next technician
     except Exception:
         current_app.logger.exception("Could not expire stale assignments")
-    return jsonify(build_state(tid))
+    state = build_state(tid)
+    try:
+        expire_emergencies()                                    # time out old alerts first
+        state["requests"] = get_open_alerts(tid) + state["requests"]
+    except Exception:
+        current_app.logger.exception("Could not load emergency alerts")
+    return jsonify(state)
+
+'''@technician_bp.get("/api/technician/state")
+@technician_required
+def api_state(tid):
+    ensure_profile(tid)
+    touch_last_seen(tid)            # loading the dashboard counts as being active
+    try:
+        expire_stale_assignments()  # move jobs nobody answered to the next technician
+    except Exception:
+        current_app.logger.exception("Could not expire stale assignments")
+    return jsonify(build_state(tid))'''
 
 # ---- presence (online / offline)
 @technician_bp.post("/api/technician/online")
@@ -353,8 +372,13 @@ def api_leave_del(tid, leave_id):
 @technician_bp.post("/api/technician/jobs/<int:job_id>/<action>")
 @technician_required
 def api_job_action(tid, job_id, action):
-    if action not in ("accept", "reject", "complete"):
-        return err("Unknown action", 404)
+    '''if action not in ("accept", "reject", "complete"):
+        return err("Unknown action", 404)'''
+    if action in ("accept", "reject") and has_open_alert(job_id, tid):
+        result = accept_emergency(job_id, tid) if action == "accept" else decline_emergency(job_id, tid)
+        if "error" in result:
+            return err(result["error"], 409)
+        return jsonify(ok=True, message=result.get("message", ""))
 
     b = one("SELECT booking_id, status, booking_date, service_id, customer_id FROM bookings "
             "WHERE booking_id=%s AND technician_id=%s", (job_id, tid))
