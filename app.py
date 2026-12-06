@@ -1,3 +1,4 @@
+from routes.emergency import emergency_bp
 from routes.remote_booking import remote_booking_bp
 from routes.job_otp import job_otp_bp
 from routes.customer_warranty import customer_warranty_bp
@@ -271,6 +272,7 @@ def create_app():
     app.register_blueprint(job_otp_bp)
     app.register_blueprint(remote_booking_bp)
     app.register_blueprint(verification_bp)
+    app.register_blueprint(emergency_bp)
     return app
 
 
