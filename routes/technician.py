@@ -51,63 +51,54 @@ MAX_BYTES = 5 * 1024 * 1024
 technician_bp = Blueprint("technician", __name__)
 
 
-# ───────────────────────── db helpers ─────────────────────────
-def get_db():
-    """One pooled connection per request; returned to the pool in the teardown below."""
-    conn = g.get("tech_db")
-    if conn is None:
-        conn = get_pool().get_connection()
-        g.tech_db = conn
-    return conn
+from contextlib import contextmanager
 
-@technician_bp.teardown_app_request
-def _release_db(exc=None):
-    conn = g.pop("tech_db", None)
-    if conn is not None:
-        try:
-            conn.close()          # on a pooled connection this returns it to the pool
-        except Exception:
-            pass
+@contextmanager
+def db():
+    conn = get_pool().get_connection()
+    try:
+        yield conn
+    finally:
+        conn.close()   # gives the connection back to the pool
 
 def rows(sql, args=()):
-    cur = get_db().cursor(dictionary=True)
-    try:
-        cur.execute(sql, args)
-        return cur.fetchall()
-    finally:
-        cur.close()
+    with db() as conn:
+        cur = conn.cursor(dictionary=True)
+        try:
+            cur.execute(sql, args)
+            return cur.fetchall()
+        finally:
+            cur.close()
 
 def one(sql, args=()):
     r = rows(sql, args)
     return r[0] if r else None
 
 def run(sql, args=()):
-    """Execute a write. Returns (rowcount, lastrowid)."""
-    conn = get_db()
-    cur = conn.cursor()
-    try:
-        cur.execute(sql, args)
-        conn.commit()
-        return cur.rowcount, cur.lastrowid
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        cur.close()
+    with db() as conn:
+        cur = conn.cursor()
+        try:
+            cur.execute(sql, args)
+            conn.commit()
+            return cur.rowcount, cur.lastrowid
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cur.close()
 
 def run_many(sql, seq):
-    conn = get_db()
-    cur = conn.cursor()
-    try:
-        cur.executemany(sql, seq)
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        cur.close()
-
-
+    with db() as conn:
+        cur = conn.cursor()
+        try:
+            cur.executemany(sql, seq)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cur.close()
+            
 # ───────────────────────── misc helpers ─────────────────────────
 def err(msg, code=400):
     return jsonify(error=msg), code
@@ -313,7 +304,6 @@ def api_online(tid):
 @technician_required
 def api_heartbeat(tid):
     """Called by the dashboard every minute while it is open."""
-    ensure_profile(tid)
     touch_last_seen(tid)
     return jsonify(ok=True)
 
@@ -372,8 +362,8 @@ def api_leave_del(tid, leave_id):
 @technician_bp.post("/api/technician/jobs/<int:job_id>/<action>")
 @technician_required
 def api_job_action(tid, job_id, action):
-    '''if action not in ("accept", "reject", "complete"):
-        return err("Unknown action", 404)'''
+    if action not in ("accept", "reject", "complete"):
+        return err("Unknown action", 404)
     if action in ("accept", "reject") and has_open_alert(job_id, tid):
         result = accept_emergency(job_id, tid) if action == "accept" else decline_emergency(job_id, tid)
         if "error" in result:
@@ -520,28 +510,26 @@ def admin_review(tech_id, doc_type):
 @technician_bp.post("/api/admin/technicians/<int:tech_id>/payouts")
 @admin_required
 def admin_create_payout(tech_id):
-    """Pays out all completed, unpaid jobs (net of commission) in one transaction.
-    NOTE: still reads technician_jobs; switch to bookings when payouts are built."""
     ref = ((request.get_json(silent=True) or {}).get("reference") or "").strip()[:60] or "PAY-" + uuid.uuid4().hex[:8].upper()
-    conn = get_db(); cur = conn.cursor(dictionary=True)
-    try:
-        cur.execute("SELECT id,amount FROM technician_jobs WHERE technician_id=%s AND status='completed' AND paid=0 FOR UPDATE", (tech_id,))
-        jobs = cur.fetchall()
-        if not jobs:
-            conn.rollback(); return err("Nothing to pay out")
-        total = sum(net(j["amount"]) for j in jobs)
-        cur.execute("INSERT INTO technician_payouts (technician_id,amount,reference) VALUES (%s,%s,%s)", (tech_id, total, ref))
-        pid = cur.lastrowid
-        ids = [j["id"] for j in jobs]
-        cur.execute(f"UPDATE technician_jobs SET paid=1, payout_id=%s WHERE id IN ({','.join(['%s']*len(ids))})", [pid] + ids)
-        conn.commit()
-        return jsonify(ok=True, payout_id=pid, amount=float(total), jobs=len(ids)), 201
-    except Exception:
-        conn.rollback(); raise
-    finally:
-        cur.close()
-
-
+    with db() as conn:
+        cur = conn.cursor(dictionary=True)
+        try:
+            cur.execute("SELECT id,amount FROM technician_jobs WHERE technician_id=%s AND status='completed' AND paid=0 FOR UPDATE", (tech_id,))
+            jobs = cur.fetchall()
+            if not jobs:
+                conn.rollback(); return err("Nothing to pay out")
+            total = sum(net(j["amount"]) for j in jobs)
+            cur.execute("INSERT INTO technician_payouts (technician_id,amount,reference) VALUES (%s,%s,%s)", (tech_id, total, ref))
+            pid = cur.lastrowid
+            ids = [j["id"] for j in jobs]
+            cur.execute(f"UPDATE technician_jobs SET paid=1, payout_id=%s WHERE id IN ({','.join(['%s']*len(ids))})", [pid] + ids)
+            conn.commit()
+            return jsonify(ok=True, payout_id=pid, amount=float(total), jobs=len(ids)), 201
+        except Exception:
+            conn.rollback(); raise
+        finally:
+            cur.close()
+            
 # ───────────────────────── for your assignment logic ─────────────────────────
 def available_technician_ids(when: datetime):
     """Online (seen in the last 3 minutes) + verified + inside working hours + not on leave.
