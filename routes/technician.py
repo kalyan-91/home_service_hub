@@ -268,7 +268,7 @@ def dashboard_page():
         return redirect("/")
     if not is_verified(session.get(SESSION_USER_KEY)):
         return redirect("/technician/apply")
-    return render_template("technician/dashboard.html")
+    return render_template("dashboards/technician_dashboard.html")
 
 
 @technician_bp.get("/api/technician/state")
