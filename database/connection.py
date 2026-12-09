@@ -8,7 +8,6 @@ _pool = None
 # ca.pem lives in the project root, one level up from this file's folder
 _CA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ca.pem")
 
-
 def get_pool():
     """Create (once) and return a connection pool shared across the app."""
     global _pool
