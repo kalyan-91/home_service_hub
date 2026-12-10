@@ -2,6 +2,17 @@ from flask import Blueprint, request, jsonify
 from database.connection import run_query
 from services.technician_matching import find_nearby_technicians
 
+import math
+
+def _km(lat1, lon1, lat2, lon2):
+    if None in (lat1, lon1, lat2, lon2):
+        return None
+    p1, p2 = math.radians(float(lat1)), math.radians(float(lat2))
+    dp = p2 - p1
+    dl = math.radians(float(lon2) - float(lon1))
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(a))
+
 
 # Public (customer-facing) technician listing.
 # Separate from technician_bp (/api/technician), which is for the logged-in technician's own data.
@@ -22,15 +33,17 @@ def _clean(row):
     return row
 
 
-# GET /api/technicians?sort=rating|experience
 @technicians_public_bp.route("", methods=["GET"])
 @technicians_public_bp.route("/", methods=["GET"])
 def list_technicians():
     sort = request.args.get("sort", "rating")
     order_by = SORT_OPTIONS.get(sort, SORT_OPTIONS["rating"])
+    lat = request.args.get("lat", type=float)
+    lon = request.args.get("lon", type=float)
 
     rows = run_query(
         f"""SELECT u.user_id, u.name, t.service_area, t.verification_status,
+                   t.latitude, t.longitude,
                    rt.avg_rating AS rating,
                    COALESCE(rt.review_count, 0) AS review_count,
                    COALESCE(sk.years_experience, 0) AS years_experience
@@ -51,9 +64,17 @@ def list_technicians():
         fetch=True,
     ) or []
 
+    for r in rows:
+        km = _km(lat, lon, r.get("latitude"), r.get("longitude")) if lat is not None and lon is not None else None
+        r["distance_km"] = round(km, 1) if km is not None else None
+        r.pop("latitude", None)    # Decimal values, not needed by the page
+        r.pop("longitude", None)
+
+    if lat is not None and lon is not None:
+        rows.sort(key=lambda r: (r["distance_km"] is None, r["distance_km"] or 0))
+
     return jsonify([_clean(r) for r in rows])
-
-
+    
 # GET /api/technicians/nearby?service_id=1&city=Anantapur
 #   optional: lat, lon, pincode, budget, date (YYYY-MM-DD), time (HH:MM), max_km
 # (Must stay a fixed path; "/nearby" does not clash with "/<int:technician_id>".)
