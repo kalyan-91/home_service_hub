@@ -146,6 +146,9 @@
       <button type="button" class="tc-chip" data-sort="experience">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/></svg>Most experienced
       </button>
+      <button type="button" class="tc-chip" data-sort="distance" id="tc-near" style="display:none">
+        <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Nearest
+      </button>
     </div>
     <span class="tc-count" id="tc-count"></span>
   </div>
@@ -195,6 +198,7 @@
     var rating = first(t.average_rating, t.avg_rating, t.rating);
     return {
       id: first(t.technician_id, t.id),
+      distance: t.distance_km == null ? null : Number(t.distance_km),
       name: first(t.name, t.full_name, t.technician_name) || "Technician",
       area: first(t.service_area, t.area, t.location) || "",
       years: Number(first(t.years_experience, t.experience_years, t.total_experience, t.experience)) || 0,
@@ -230,6 +234,7 @@
         (t.verified ? '<span class="tc-verified">' + svg(SHIELD) + 'Verified</span>' : '') + '</div></div>' +
       '<div class="tc-rating">' + ratingHtml + '</div>' +
       '<div class="tc-meta">' +
+        (t.distance != null ? '<span class="tc-pill">' + svg(PIN) + t.distance + ' km away</span>' : '') +
         (t.area ? '<span class="tc-pill">' + svg(PIN) + esc(t.area) + '</span>' : '') +
         '<span class="tc-pill">' + svg(BRIEF) + t.years + (t.years === 1 ? " yr" : " yrs") + ' experience</span>' +
         t.skills.slice(0, 3).map(function (s) { return '<span class="tc-pill tc-skill">' + svg(TOOL) + esc(s) + '</span>'; }).join("") +
@@ -243,7 +248,9 @@
     var list = all.filter(function (t) {
       return !q || (t.name + " " + t.area + " " + t.skills.join(" ")).toLowerCase().indexOf(q) > -1;
     });
-    list.sort(function (a, b) {
+    list.sort(function (a, b) 
+              {
+      if (sortBy === "distance") return (a.distance == null) - (b.distance == null) || (a.distance || 0) - (b.distance || 0);
       if (sortBy === "experience") return b.years - a.years || (b.rating || 0) - (a.rating || 0);
       return (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews || b.years - a.years;
     });
@@ -268,7 +275,7 @@
 
   function load(i, tried) {
     if (i >= ENDPOINTS.length) return Promise.reject({ tried: tried });
-    return fetch(ENDPOINTS[i], { credentials: "same-origin" })
+      return fetch(ENDPOINTS[i] + QS, { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         var list = Array.isArray(data) ? data : (data.technicians || data.data || null);
@@ -278,14 +285,37 @@
       .catch(function () { tried.push(ENDPOINTS[i]); return load(i + 1, tried); });
   }
 
-  load(0, [])
-    .then(function (list) { all = list.map(norm); render(); })
-    .catch(function (e) {
-      count.textContent = "";
-      grid.innerHTML = '<div class="tc-state"><h3>Could not load technicians</h3>' +
-        '<p>Tried: ' + esc((e.tried || []).join(", ")) + '</p>' +
-        '<button type="button" onclick="location.reload()">Try again</button></div>';
+    var QS = "";
+  function getLocation() {
+    return new Promise(function (resolve) {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        function (p) { resolve({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+        function () { resolve(null); },
+        { timeout: 8000 }
+      );
     });
+  }
+
+  getLocation().then(function (loc) {
+    if (loc) QS = "?lat=" + loc.lat + "&lon=" + loc.lon;
+    return load(0, []).then(function (list) {
+      all = list.map(norm);
+      if (loc) {
+        sortBy = "distance";
+        document.getElementById("tc-near").style.display = "";
+        Array.prototype.forEach.call(sortBox.children, function (c) {
+          c.classList.toggle("active", c.getAttribute("data-sort") === "distance");
+        });
+      }
+      render();
+    });
+  }).catch(function (e) {
+    count.textContent = "";
+    grid.innerHTML = '<div class="tc-state"><h3>Could not load technicians</h3>' +
+      '<p>Tried: ' + esc((e.tried || []).join(", ")) + '</p>' +
+      '<button type="button" onclick="location.reload()">Try again</button></div>';
+  });
 })();
 </script>
 {% endraw %}
