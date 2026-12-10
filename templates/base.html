@@ -196,15 +196,15 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 #main-nav > a.nav-cta { color: #fff; font-weight: 700; border-radius: 10px; background: linear-gradient(135deg, #f2a45e, #e07b39 55%, #d4651f); box-shadow: 0 6px 16px rgba(224,123,57,.4); }
 #main-nav > a.nav-cta:hover { transform: translateY(-1px); }
 /* on medium screens: hide icons and tighten spacing so the bar fits */
-/* original look: icons shown on wide screens, hidden only when space is tight */
-@media (min-width: 901px) and (max-width: 1799px) {
+/* on medium screens: hide icons and tighten spacing so the bar fits */
+@media (min-width: 901px) and (max-width: 1400px) {
   #main-nav > a .ni { display: none; }
   #main-nav > a { padding: 9px 10px; font-size: 14px; }
 }
 
-/* wider header container so the account button is never cut off */
+/* wider header container so the account button is not cut off */
 @media (min-width: 901px) {
-  .top .wrap { max-width: 1760px; }
+  .top .wrap { max-width: 1760px; width: 100%; }
 }
   
 /* account menu */
