@@ -34,6 +34,7 @@ from routes.admin_offers import admin_offers_bp
 from urllib.parse import quote
 from routes.technician_verification import verification_bp
 from routes.password_reset import password_reset_bp
+from routes.customer_ratings import customer_ratings_bp
 
 
 class CustomJSONProvider(DefaultJSONProvider):
@@ -275,6 +276,7 @@ def create_app():
     app.register_blueprint(verification_bp)
     app.register_blueprint(emergency_bp)
     app.register_blueprint(password_reset_bp)
+    app.register_blueprint(customer_ratings_bp)
     return app
 
 
