@@ -6,14 +6,11 @@ Flow: apply -> admin checks documents -> interview scheduled -> assessment
       -> Selected -> admin marks Verified -> PDF letter emailed -> dashboard unlocked.
 
 Uses: your database.connection.get_pool(), session["user_id"], session["role"],
-      and your existing SMTP settings (see send_mail below).
+      and services/mailer.py for email (MAIL_HOST, MAIL_USER, MAIL_PASSWORD, MAIL_FROM).
 """
 import io
-import os
 import re
-import smtplib
 from datetime import date, datetime
-from email.message import EmailMessage
 from functools import wraps
 
 from flask import (Blueprint, Response, current_app, g, jsonify, redirect,
@@ -169,44 +166,19 @@ def passed_categories(aid):
     return out
 
 
-# ───────────────────────── email (SMTP) ─────────────────────────
-def _cfg(*names, default=None):
-    for n in names:
-        v = current_app.config.get(n) or os.environ.get(n)
-        if v:
-            return v
-    return default
-
+# ───────────────────────── email ─────────────────────────
 def send_mail(to, subject, body, attachment=None):
-    """Send one email. attachment = (filename, pdf_bytes). Returns True/False, never raises.
-    Reads your existing SMTP settings. If your config.py uses different names, add them below."""
-    host = _cfg("MAIL_SERVER", "SMTP_HOST", "SMTP_SERVER", "EMAIL_HOST")
-    user = _cfg("MAIL_USERNAME", "SMTP_USER", "SMTP_USERNAME", "EMAIL_HOST_USER", "EMAIL_USER")
-    pwd = _cfg("MAIL_PASSWORD", "SMTP_PASSWORD", "EMAIL_HOST_PASSWORD", "EMAIL_PASS")
-    port = int(_cfg("MAIL_PORT", "SMTP_PORT", "EMAIL_PORT", default=587))
-    sender = _cfg("MAIL_DEFAULT_SENDER", "MAIL_FROM", "SMTP_FROM", default=user)
-    if isinstance(sender, (tuple, list)):
-        sender = sender[-1]
-    if not (host and user and pwd and to):
-        current_app.logger.warning("Email not sent: SMTP settings or recipient missing")
+    """Send one email through services/mailer.py (Brevo).
+    attachment = (filename, pdf_bytes). Returns True/False and never raises."""
+    if not to:
+        current_app.logger.warning("Email not sent: recipient missing")
         return False
-    msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, sender, to
-    msg.set_content(body + "\n\nRegards,\nHomeService OS Team")
-    if attachment:
-        msg.add_attachment(attachment[1], maintype="application", subtype="pdf", filename=attachment[0])
     try:
-        if port == 465:
-            server = smtplib.SMTP_SSL(host, port, timeout=15)
-        else:
-            server = smtplib.SMTP(host, port, timeout=15)
-            server.starttls()
-        with server:
-            server.login(user, pwd)
-            server.send_message(msg)
+        from services.mailer import send_email
+        send_email(to, subject, body + "\n\nRegards,\nHomeService OS Team", attachment=attachment)
         return True
     except Exception as e:
-        current_app.logger.error("Email failed: %s", e)
+        current_app.logger.error("Email failed: %r", e)
         return False
 
 
@@ -273,7 +245,7 @@ def build_letter(a):
 
     c.setStrokeColor(HexColor("#e5e7eb")); c.setLineWidth(1); c.line(50, 70, W - 50, 70)
     c.setFont("Helvetica", 9)
-    c.drawCentredString(W / 2, 54, "HomeService OS  |  home-service-hub-silk.vercel.app  |  This is a computer-generated letter.")
+    c.drawCentredString(W / 2, 54, "HomeService OS  |  home-service-hub-eight.vercel.app  |  This is a computer-generated letter.")
     c.showPage(); c.save()
     return buf.getvalue()
 
