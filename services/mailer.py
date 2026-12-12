@@ -31,10 +31,19 @@ def send_email(to, subject, body):
     msg["Subject"] = subject
     msg.set_content(body)
 
-    with smtplib.SMTP(host, port, timeout=15) as server:
+    context = ssl.create_default_context()
+
+    # Port 465 uses SSL from the start; port 587 (or others) upgrades with STARTTLS
+    if port == 465:
+        server = smtplib.SMTP_SSL(host, port, timeout=15, context=context)
+    else:
+        server = smtplib.SMTP(host, port, timeout=15)
+
+    with server:
         server.ehlo()
-        server.starttls(context=ssl.create_default_context())
-        server.ehlo()
+        if port != 465:
+            server.starttls(context=context)
+            server.ehlo()
         server.login(user, password)
         server.send_message(msg)
     return True
