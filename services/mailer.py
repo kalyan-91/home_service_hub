@@ -13,8 +13,9 @@ def mail_configured():
     return all(_env(k) for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
 
 
-def send_email(to, subject, body):
-    """Sends a plain-text email. Raises an error if it cannot be sent."""
+def send_email(to, subject, body, attachment=None):
+    """Sends a plain-text email. attachment = (filename, pdf_bytes) is optional.
+    Raises an error if it cannot be sent."""
     if not mail_configured():
         raise RuntimeError("Mail settings are missing")
 
@@ -25,15 +26,14 @@ def send_email(to, subject, body):
     password = _env("MAIL_PASSWORD").replace(" ", "")
     sender = _env("MAIL_FROM") or user
 
-    # Safe debug line: never prints the full key, only its length and first 9 characters
-    print("MAIL DEBUG:", "user=", user, "| host=", host, "| port=", port,
-          "| key_len=", len(password), "| key_starts=", password[:9])
-
     msg = EmailMessage()
     msg["From"] = sender
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
+    if attachment:
+        msg.add_attachment(attachment[1], maintype="application", subtype="pdf",
+                           filename=attachment[0])
 
     context = ssl.create_default_context()
 
