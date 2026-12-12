@@ -4,23 +4,37 @@ import ssl
 from email.message import EmailMessage
 
 
+def _env(name, default=""):
+    """Read an environment variable and strip spaces, quotes and line breaks."""
+    return (os.environ.get(name, default) or "").strip().strip('"').strip("'").strip()
+
+
 def mail_configured():
-    return all(os.environ.get(k) for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
+    return all(_env(k) for k in ("MAIL_HOST", "MAIL_USER", "MAIL_PASSWORD", "MAIL_FROM"))
 
 
 def send_email(to, subject, body):
-    """Sends a plain-text email. Returns False if mail settings are missing."""
+    """Sends a plain-text email. Raises an error if it cannot be sent."""
     if not mail_configured():
-        return False
+        raise RuntimeError("Mail settings are missing")
+
+    host = _env("MAIL_HOST")
+    port = int(_env("MAIL_PORT", "587") or "587")
+    user = _env("MAIL_USER")
+    # Google shows app passwords in groups of 4 letters; remove any spaces
+    password = _env("MAIL_PASSWORD").replace(" ", "")
+    sender = _env("MAIL_FROM") or user
+
     msg = EmailMessage()
-    msg["From"] = os.environ["MAIL_FROM"]
+    msg["From"] = sender
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
 
-    port = int(os.environ.get("MAIL_PORT", "587"))
-    with smtplib.SMTP(os.environ["MAIL_HOST"], port, timeout=15) as server:
+    with smtplib.SMTP(host, port, timeout=15) as server:
+        server.ehlo()
         server.starttls(context=ssl.create_default_context())
-        server.login(os.environ["MAIL_USER"], os.environ["MAIL_PASSWORD"])
+        server.ehlo()
+        server.login(user, password)
         server.send_message(msg)
     return True
