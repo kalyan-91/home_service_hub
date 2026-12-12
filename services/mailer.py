@@ -21,9 +21,13 @@ def send_email(to, subject, body):
     host = _env("MAIL_HOST")
     port = int(_env("MAIL_PORT", "587") or "587")
     user = _env("MAIL_USER")
-    # Google shows app passwords in groups of 4 letters; remove any spaces
+    # Remove any spaces from the key/password
     password = _env("MAIL_PASSWORD").replace(" ", "")
     sender = _env("MAIL_FROM") or user
+
+    # Safe debug line: never prints the full key, only its length and first 9 characters
+    print("MAIL DEBUG:", "user=", user, "| host=", host, "| port=", port,
+          "| key_len=", len(password), "| key_starts=", password[:9])
 
     msg = EmailMessage()
     msg["From"] = sender
