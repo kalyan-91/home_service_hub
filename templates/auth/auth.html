@@ -243,6 +243,9 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
         </div>
       </div>
 
+      <p id="forgot-wrap" style="text-align:right;margin:-6px 0 12px">
+      <a href="/forgot-password" style="color:#0f4c81;font-weight:600;font-size:14px;text-decoration:none">Forgot password?</a>
+      </p>
       <button type="submit" class="au-btn" id="submit">Continue</button>
       <p class="au-fine" id="fine">By continuing, you agree to the HomeService OS terms of use.</p>
     </form>
@@ -306,6 +309,7 @@ body { margin: 0; background: #f5eedd; font-family: "Inter", system-ui, sans-ser
     show($("f-addr"), isReg && !isTech);                 // house / street: customers
     show($("f-years"), isReg && isTech);                 // experience: technicians only
     show($("f-skills"), isReg && isTech);                // skills + documents: technicians only
+    show($("forgot-wrap"), !isReg);                      // "Forgot password?" only when signing in
     $("addr-title").textContent = isTech ? "Where you work" : "Your address";
 
     $("password").autocomplete = isReg ? "new-password" : "current-password";
