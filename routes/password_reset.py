@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+import traceback
 
 from flask import Blueprint, jsonify, render_template, request
 from werkzeug.security import generate_password_hash
@@ -66,7 +67,14 @@ def forgot_password_api():
     )
     try:
         send_email(email, "Reset your HomeService OS password", body)
-    except Exception:
+    except Exception as e:
+        # Show the real reason in the Vercel logs
+        print("MAIL ERROR:", repr(e))
+        traceback.print_exc()
+        # Remove the unused token so the user can retry immediately
+        run_query(
+            "DELETE FROM password_resets WHERE user_id = %s AND used_at IS NULL",
+            (user["user_id"],), commit=True)
         return jsonify({"error": "Could not send the email right now. Please try again in a few minutes."}), 502
 
     return jsonify({"ok": True, "message": GENERIC_MESSAGE})
