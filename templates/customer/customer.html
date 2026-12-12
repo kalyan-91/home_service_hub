@@ -82,10 +82,10 @@ body { background: var(--c-cream); font-family: "Inter", system-ui, sans-serif; 
 .cd .cd-stat-text { font-size: 1.05rem; font-weight: 700; line-height: 1.25; color: var(--c-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cd .cd-stat-label { margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--c-muted); }
 
-/* ---------- quick actions ---------- */
-.cd .cd-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+/* ---------- quick actions: one grid, 5 cards per row on wide screens ---------- */
+.cd .cd-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .cd .cd-qa {
-  display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; color: var(--c-navy);
+  display: flex; align-items: center; gap: 12px; padding: 16px 16px; text-decoration: none; color: var(--c-navy);
   background: #fffdf8; border: 1px solid var(--c-line); border-radius: 16px; box-shadow: 0 6px 18px rgba(20, 40, 58, .05);
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
@@ -93,8 +93,9 @@ body { background: var(--c-cream); font-family: "Inter", system-ui, sans-serif; 
 .cd .cd-qa:focus-visible { outline: 3px solid var(--c-gold); outline-offset: 2px; }
 .cd .cd-qa-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #fff3e6, #ffe3c7); color: var(--c-orange); }
 .cd .cd-qa-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.cd .cd-qa > span:nth-child(2) { min-width: 0; }
 .cd .cd-qa strong { display: block; font-size: 15px; font-weight: 700; }
-.cd .cd-qa small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--c-muted); }
+.cd .cd-qa small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--c-muted); }
 .cd .cd-qa-go { margin-left: auto; color: #b3bac4; font-weight: 700; transition: transform .2s ease, color .2s ease; }
 .cd .cd-qa:hover .cd-qa-go { color: var(--c-orange); transform: translateX(3px); }
 
@@ -159,9 +160,12 @@ body { background: var(--c-cream); font-family: "Inter", system-ui, sans-serif; 
 .cd .cd-stats { animation-delay: .06s; } .cd .cd-quick { animation-delay: .12s; } .cd .cd-grid { animation-delay: .18s; }
 @media (prefers-reduced-motion: reduce) { .cd *, .cd-btn { animation: none !important; transition: none !important; } }
 
-/* ---------- small screens ---------- */
+/* ---------- smaller screens ---------- */
+@media (max-width: 1250px) {
+  .cd .cd-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1000px) {
-  .cd .cd-stats, .cd .cd-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd .cd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cd .cd-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -223,58 +227,57 @@ body { background: var(--c-cream); font-family: "Inter", system-ui, sans-serif; 
     </div>
   </section>
 
+  <!-- All features in one grid. Row 1: finding and booking. Row 2: after you book. -->
   <nav class="cd-quick" aria-label="Quick actions">
     <a class="cd-qa" href="/bookings/new">
       <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
       <span><strong>Book a service</strong><small>Pick a slot that suits you</small></span>
       <span class="cd-qa-go">&rsaquo;</span>
     </a>
+    <a class="cd-qa" href="/customer/search" target="_blank" rel="noopener">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+      <span><strong>Search services</strong><small>Find by name, price or rating</small></span>
+      <span class="cd-qa-go">&#8599;</span>
+    </a>
     <a class="cd-qa" href="/technicians">
       <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6a2 2 0 0 1 0 2.8l-5.6 5.6a2 2 0 0 1-2.8 0L2 10.4a2 2 0 0 1 0-2.8l2.4-2.4a4 4 0 0 0 5 5z"/></svg></span>
       <span><strong>Find technicians</strong><small>Verified and near you</small></span>
       <span class="cd-qa-go">&rsaquo;</span>
     </a>
+    <a class="cd-qa" href="/customer/estimate" target="_blank" rel="noopener">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8"/></svg></span>
+      <span><strong>Price estimate</strong><small>Price range before booking</small></span>
+      <span class="cd-qa-go">&#8599;</span>
+    </a>
+    <a class="cd-qa" href="/customer/remote" target="_blank" rel="noopener">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+      <span><strong>Book for another place</strong><small>Authorized people, remote booking</small></span>
+      <span class="cd-qa-go">&#8599;</span>
+    </a>
+
     <a class="cd-qa" href="/bookings">
       <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
       <span><strong>My bookings</strong><small>Track every job</small></span>
       <span class="cd-qa-go">&rsaquo;</span>
+    </a>
+    <a class="cd-qa" href="/customer/job-otp" target="_blank" rel="noopener">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <span><strong>Job OTP</strong><small>Share your code at arrival</small></span>
+      <span class="cd-qa-go">&#8599;</span>
     </a>
     <a class="cd-qa" href="/payments">
       <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
       <span><strong>Payments</strong><small>Receipts and dues</small></span>
       <span class="cd-qa-go">&rsaquo;</span>
     </a>
-    <a class="cd-qa" href="/customer/ratings" target="_blank" rel="noopener">
-      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></span>
-      <span><strong>My ratings</strong><small>Rate and review your completed jobs</small></span>
-      <span class="cd-qa-go">&#8599;</span>
-    </a>
-  </nav>
-
-    <nav class="cd-quick" aria-label="Customer tools">
-    <a class="cd-qa" href="/customer/search" target="_blank" rel="noopener">
-      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
-      <span><strong>Search services</strong><small>Find by name, price or rating</small></span>
-      <span class="cd-qa-go">&#8599;</span>
-    </a>
-    <a class="cd-qa" href="/customer/estimate" target="_blank" rel="noopener">
-      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8"/></svg></span>
-      <span><strong>Price estimate</strong><small>Get a price range before booking</small></span>
-      <span class="cd-qa-go">&#8599;</span>
-    </a>
-     <a class="cd-qa" href="/customer/warranty" target="_blank" rel="noopener">
+    <a class="cd-qa" href="/customer/warranty" target="_blank" rel="noopener">
       <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
       <span><strong>My warranties</strong><small>View and claim warranties</small></span>
       <span class="cd-qa-go">&#8599;</span>
     </a>
-     <a class="cd-qa" href="/customer/job-otp" target="_blank" rel="noopener">
-      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-      <span><strong>Job OTP</strong><small>Share your code when the technician arrives</small></span>
-      <span class="cd-qa-go">&#8599;</span>
-    </a>
-     <a class="cd-qa" href="/customer/remote" target="_blank" rel="noopener">
-      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
-      <span><strong>Book for another place</strong><small>Authorized people and remote booking</small></span>
+    <a class="cd-qa" href="/customer/ratings" target="_blank" rel="noopener">
+      <span class="cd-qa-ico"><svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></span>
+      <span><strong>My ratings</strong><small>Rate your completed jobs</small></span>
       <span class="cd-qa-go">&#8599;</span>
     </a>
   </nav>
